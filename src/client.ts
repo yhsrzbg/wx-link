@@ -19,6 +19,7 @@ import type {
   SendMediaByBufferOptions,
   SendMediaByPathOptions,
   SendMediaByUrlOptions,
+  SendResult,
   SendTextOptions,
   UploadedFileInfo,
 } from "./types.js";
@@ -133,9 +134,9 @@ export class WxLinkClient {
     };
   }
 
-  async sendText(options: SendTextOptions): Promise<{ messageId: string }> {
+  async sendText(options: SendTextOptions): Promise<SendResult> {
     const clientId = createClientId();
-    await sendMessage(this.ctx, {
+    const response = await sendMessage(this.ctx, {
       msg: {
         from_user_id: "",
         to_user_id: options.toUserId,
@@ -146,7 +147,7 @@ export class WxLinkClient {
         item_list: [buildTextMessageItem(options.text)],
       },
     });
-    return { messageId: clientId };
+    return { messageId: clientId, serverMessageId: response.message_id };
   }
 
   async sendTextChunked(
@@ -174,7 +175,7 @@ export class WxLinkClient {
     item: MessageItem,
     contextToken?: string,
     text?: string,
-  ): Promise<{ messageId: string }> {
+  ): Promise<SendResult> {
     const items: MessageItem[] = [];
     if (text) {
       items.push(buildTextMessageItem(text));
@@ -182,9 +183,10 @@ export class WxLinkClient {
     items.push(item);
 
     let lastClientId = "";
+    let serverMessageId: string | undefined;
     for (const messageItem of items) {
       lastClientId = createClientId();
-      await sendMessage(this.ctx, {
+      const response = await sendMessage(this.ctx, {
         msg: {
           from_user_id: "",
           to_user_id: toUserId,
@@ -195,11 +197,12 @@ export class WxLinkClient {
           item_list: [messageItem],
         },
       });
+      serverMessageId = response.message_id;
     }
-    return { messageId: lastClientId };
+    return { messageId: lastClientId, serverMessageId };
   }
 
-  async sendImage(options: SendMediaByPathOptions): Promise<{ messageId: string }> {
+  async sendImage(options: SendMediaByPathOptions): Promise<SendResult> {
     const uploaded = await uploadImageToWeixin({
       ctx: this.ctx,
       filePath: resolveInputPath(options.filePath),
@@ -214,7 +217,7 @@ export class WxLinkClient {
     );
   }
 
-  async sendVideo(options: SendMediaByPathOptions): Promise<{ messageId: string }> {
+  async sendVideo(options: SendMediaByPathOptions): Promise<SendResult> {
     const uploaded = await uploadVideoToWeixin({
       ctx: this.ctx,
       filePath: resolveInputPath(options.filePath),
@@ -229,7 +232,7 @@ export class WxLinkClient {
     );
   }
 
-  async sendFile(options: SendMediaByPathOptions): Promise<{ messageId: string }> {
+  async sendFile(options: SendMediaByPathOptions): Promise<SendResult> {
     const resolvedFilePath = resolveInputPath(options.filePath);
     const uploaded = await uploadFileToWeixin({
       ctx: this.ctx,
@@ -245,7 +248,7 @@ export class WxLinkClient {
     );
   }
 
-  async sendMediaFromPath(options: SendMediaByPathOptions): Promise<{ messageId: string }> {
+  async sendMediaFromPath(options: SendMediaByPathOptions): Promise<SendResult> {
     const resolvedFilePath = resolveInputPath(options.filePath);
     const mime = getMimeFromFilename(resolvedFilePath);
     if (mime.startsWith("image/")) {
@@ -257,7 +260,7 @@ export class WxLinkClient {
     return this.sendFile({ ...options, filePath: resolvedFilePath });
   }
 
-  async sendMediaFromUrl(options: SendMediaByUrlOptions): Promise<{ messageId: string }> {
+  async sendMediaFromUrl(options: SendMediaByUrlOptions): Promise<SendResult> {
     if (!isRemoteUrl(options.url)) {
       throw new Error("url must be http or https");
     }
@@ -275,7 +278,7 @@ export class WxLinkClient {
     });
   }
 
-  async sendImageBuffer(options: SendMediaByBufferOptions): Promise<{ messageId: string }> {
+  async sendImageBuffer(options: SendMediaByBufferOptions): Promise<SendResult> {
     const uploaded = await uploadImageBufferToWeixin({
       ctx: this.ctx,
       buffer: options.buffer,
@@ -290,7 +293,7 @@ export class WxLinkClient {
     );
   }
 
-  async sendVideoBuffer(options: SendMediaByBufferOptions): Promise<{ messageId: string }> {
+  async sendVideoBuffer(options: SendMediaByBufferOptions): Promise<SendResult> {
     const uploaded = await uploadVideoBufferToWeixin({
       ctx: this.ctx,
       buffer: options.buffer,
@@ -305,7 +308,7 @@ export class WxLinkClient {
     );
   }
 
-  async sendFileBuffer(options: SendMediaByBufferOptions): Promise<{ messageId: string }> {
+  async sendFileBuffer(options: SendMediaByBufferOptions): Promise<SendResult> {
     const uploaded = await uploadFileBufferToWeixin({
       ctx: this.ctx,
       buffer: options.buffer,
@@ -320,7 +323,7 @@ export class WxLinkClient {
     );
   }
 
-  async sendMediaFromBuffer(options: SendMediaByBufferOptions): Promise<{ messageId: string }> {
+  async sendMediaFromBuffer(options: SendMediaByBufferOptions): Promise<SendResult> {
     const mime = options.contentType ?? getMimeFromFilename(options.fileName ?? "");
     if (mime.startsWith("image/")) {
       return this.sendImageBuffer(options);

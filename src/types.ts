@@ -123,7 +123,18 @@ export interface VideoItem {
   duration?: number;
 }
 
+export interface PartialText {
+  start: string;
+  end: string;
+  startindex: number;
+  endindex: number;
+  quotemd5: string;
+}
+
 export interface RefMessage {
+  /** May be the only reference when the original item is omitted. */
+  svr_id?: string;
+  partial_text?: PartialText;
   message_item?: MessageItem;
   title?: string;
 }
@@ -144,7 +155,7 @@ export interface MessageItem {
 
 export interface WeixinMessage {
   seq?: number;
-  message_id?: number;
+  message_id?: string;
   from_user_id?: string;
   to_user_id?: string;
   client_id?: string;
@@ -174,6 +185,19 @@ export interface GetUpdatesResp {
 
 export interface SendMessageReq {
   msg?: WeixinMessage;
+}
+
+export interface SendMessageResp {
+  message_id?: string;
+  ret?: number;
+  errcode?: number;
+  errmsg?: string;
+}
+
+export interface SendResult {
+  /** Locally generated client_id, retained for compatibility. */
+  messageId: string;
+  serverMessageId?: string;
 }
 
 export interface SendTypingReq {

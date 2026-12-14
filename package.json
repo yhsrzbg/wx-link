@@ -1,6 +1,6 @@
 {
   "name": "wx-link",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Stateless TypeScript core SDK for WeChat iLink bot login, polling, and messaging.",
   "type": "module",
   "files": [
@@ -21,6 +21,7 @@
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --clean --minify --splitting false --target node22 --platform node --out-dir dist && node ./scripts/obfuscate.mjs",
     "prepublishOnly": "npm run build",
+    "test": "npm run build && node --test test/messages.test.mjs",
     "smoke": "node -e \"import('./dist/index.js').then((m) => console.log(Object.keys(m).join(',')))\""
   },
   "keywords": [

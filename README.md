@@ -6,6 +6,13 @@
 
 通过微信的 ClawBot 实现微信自定义机器人的接入能力。
 
+## 0.3.0 升级说明
+
+- Node.js 22+ 下，轮询和发送响应中的 `message_id`、`msg_id`、`svr_id` 均按字符串读取。原来使用数字类型的 `message_id` 请改用字符串存储和比较，避免丢失精度。历史记录中已舍入的 ID 无法恢复。
+- `sendText` 和媒体发送方法仍用 `messageId` 返回客户端 ID，新增可选的 `serverMessageId`。带说明文字的媒体返回最后一条媒体消息的两个 ID。`sendTextChunked` 仍返回发送段数。
+- 底层 `sendMessage` 返回 `SendMessageResp`。非零 `ret` 或 `errcode`、空白响应和无效 JSON 都会抛错。分段或多条发送遇错会停止，之前成功的消息可能已经送达。
+- 引用消息 `ref_msg` 可包含 `svr_id` 和局部引用信息 `partial_text`。若没有 `message_item`，应用可按账号和会话从自己的消息记录中查找原文。
+
 ## 安装
 
 ```bash

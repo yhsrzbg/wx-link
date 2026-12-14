@@ -10,6 +10,7 @@ import type {
   GetUpdatesResp,
   GetUploadUrlResp,
   SendMessageReq,
+  SendMessageResp,
 } from "./types.js";
 import {
   buildClientVersion,
@@ -138,6 +139,17 @@ export async function apiPostFetch(params: {
   }
 }
 
+// Node 22+ exposes the original numeric token even when the value was rounded.
+function parseMessageResponse<T>(raw: string): T {
+  return JSON.parse(raw, (key, value, context?: { source?: string }) => {
+    if (typeof value === "number" && (key === "message_id" || key === "msg_id" || key === "svr_id")) {
+      if (!context?.source) throw new Error("Lossless message IDs require Node.js 22+");
+      return context.source;
+    }
+    return value;
+  });
+}
+
 export async function getUpdates(
   ctxOrOptions: ApiContext | ClientOptions,
   params: { get_updates_buf?: string } = {},
@@ -154,7 +166,7 @@ export async function getUpdates(
       timeoutMs: ctx.longPollTimeoutMs,
       label: "getUpdates",
     });
-    return JSON.parse(raw) as GetUpdatesResp;
+    return parseMessageResponse<GetUpdatesResp>(raw);
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") {
       return { ret: 0, msgs: [], get_updates_buf: params.get_updates_buf };
@@ -166,9 +178,9 @@ export async function getUpdates(
 export async function sendMessage(
   ctxOrOptions: ApiContext | ClientOptions,
   body: SendMessageReq,
-): Promise<void> {
+): Promise<SendMessageResp> {
   const ctx = toApiContext(ctxOrOptions);
-  await apiPostFetch({
+  const raw = await apiPostFetch({
     ctx,
     endpoint: "ilink/bot/sendmessage",
     body: JSON.stringify({
@@ -178,6 +190,15 @@ export async function sendMessage(
     timeoutMs: ctx.apiTimeoutMs,
     label: "sendMessage",
   });
+  if (!raw.trim()) throw new Error("sendMessage: empty response body");
+  const resp = parseMessageResponse<SendMessageResp>(raw);
+  if (!resp || typeof resp !== "object" || Array.isArray(resp)) {
+    throw new Error("sendMessage: invalid response");
+  }
+  if ((resp.ret ?? 0) !== 0 || (resp.errcode ?? 0) !== 0) {
+    throw new Error(`sendMessage ret=${resp.ret ?? 0} errcode=${resp.errcode ?? 0} errmsg=${resp.errmsg ?? "(none)"}`);
+  }
+  return resp;
 }
 
 export async function getConfig(
