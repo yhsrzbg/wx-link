@@ -190,7 +190,7 @@ for (const msg of resp.msgs ?? []) {
 **签名**
 
 ```ts
-sendMessage(opts: ApiContext | ClientOptions, body: SendMessageReq): Promise<void>
+sendMessage(opts: ApiContext | ClientOptions, body: SendMessageReq): Promise<SendMessageResp>
 ```
 
 **参数**
@@ -211,7 +211,20 @@ sendMessage(opts: ApiContext | ClientOptions, body: SendMessageReq): Promise<voi
 
 **返回值**
 
-- `Promise<void>`
+从 0.3.0 起，成功时返回服务端响应。
+
+```ts
+interface SendMessageResp {
+  message_id?: string;
+  ret?: number;
+  errcode?: number;
+  errmsg?: string;
+}
+```
+
+`message_id` 是服务端 ID，按字符串无损读取。请求中的 `msg.client_id` 由调用方生成，请分别保存这两个 ID。
+
+即使 HTTP 状态为 200，非零 `ret` 或 `errcode` 也会触发异常，错误信息包含返回码和 `errmsg`。空白响应体、无效 JSON 或非对象响应同样会触发异常。
 
 **关键字段来源**
 
@@ -228,17 +241,18 @@ if (!inbound?.from_user_id) {
   throw new Error("尚未收到可回复的入站消息");
 }
 
-await sendMessage(ctx, {
+const response = await sendMessage(ctx, {
   msg: {
     from_user_id: "",
     to_user_id: inbound.from_user_id,
-    client_id: "custom-id",
+    client_id: crypto.randomUUID(),
     message_type: MessageType.BOT,
     message_state: MessageState.FINISH,
     context_token: inbound.context_token,
     item_list: [{ type: MessageItemType.TEXT, text_item: { text: "hello" } }],
   },
 });
+console.log(response.message_id);
 ```
 
 **相关 Guide**

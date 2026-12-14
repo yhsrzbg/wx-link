@@ -2,6 +2,18 @@
 
 本页记录 `wx-link` 的版本变更。版本号遵循语义化版本（SemVer）。
 
+## 0.3.0（2026-12-14）
+
+### 升级注意事项
+
+- `WeixinMessage.message_id` 从可选数字改为可选字符串。请同步调整数据库字段、去重逻辑和 ID 比较。轮询与发送响应中的 `message_id`、`msg_id`、`svr_id` 均按字符串无损读取。
+- [底层发送接口](./api/protocol.md) `sendMessage` 现在返回 `SendMessageResp`。业务错误、空白响应和无效 JSON 会抛出异常，请检查调用方的错误处理。
+
+### 新增
+
+- [文本与媒体发送](./api/messaging.md) 返回 `SendResult`，保留客户端 `messageId`，新增可选的 `serverMessageId`。分段文本仍返回发送段数。
+- [引用消息类型](./api/reference.md) 支持 `RefMessage.svr_id` 和 `RefMessage.partial_text`，并导出 `PartialText`。
+
 ## 0.2.0（2026-06-22）
 
 本次更新增强了扫码登录流程和请求兼容性，并支持为接入方标记应用身份。现有公开 API 未被删除，新增参数和回调均为可选。

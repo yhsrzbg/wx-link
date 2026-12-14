@@ -171,6 +171,25 @@ for (const msg of updates.msgs ?? []) {
 
 - [轮询与回复](../guide/polling-and-reply.md)
 
+### 消息 ID 和引用（0.3.0+）
+
+`poll()` 和底层 `getUpdates()` 会把数字形式的 `message_id`、`msg_id` 和 `svr_id` 无损读为字符串。请按字符串存储和比较 ID，避免用 `Number()` 转换。旧数据中已经舍入的 ID 无法恢复。
+
+消息项的 `ref_msg` 可能只有 `svr_id`，也可能带有 `message_item` 原文或 `partial_text` 局部引用信息。若需还原缺失的原文，可在当前账号和会话的历史记录中用 `svr_id` 查找对应的服务端消息 ID。
+
+## 发送结果（0.3.0+）
+
+`sendText` 和媒体发送方法返回以下结果。
+
+```ts
+interface SendResult {
+  messageId: string;        // 客户端生成的 client_id
+  serverMessageId?: string; // 服务端返回的 message_id，可能缺省
+}
+```
+
+服务端返回非零 `ret` 或 `errcode`、空白响应体或无效 JSON 时，发送方法会抛出异常。分段文本和带说明的媒体会依次发送，遇错即停。重试前请核对已送达的部分，避免重复发送。`sendTextChunked` 成功时仍返回段数。
+
 ## `client.sendText(options)`
 
 **用途**
@@ -184,7 +203,7 @@ for (const msg of updates.msgs ?? []) {
 **签名**
 
 ```ts
-client.sendText(options: SendTextOptions): Promise<{ messageId: string }>
+client.sendText(options: SendTextOptions): Promise<SendResult>
 ```
 
 **参数**
@@ -197,9 +216,7 @@ client.sendText(options: SendTextOptions): Promise<{ messageId: string }>
 
 **返回值**
 
-```ts
-{ messageId: string }
-```
+`SendResult`，包含客户端 ID `messageId` 和可选的服务端 ID `serverMessageId`。
 
 **关键字段来源**
 
@@ -217,11 +234,16 @@ const updates = await client.poll("");
 for (const msg of updates.msgs ?? []) {
   if (!msg.from_user_id) continue;
 
-  await client.sendText({
-    toUserId: msg.from_user_id,
-    text: "hello",
-    contextToken: msg.context_token,
-  });
+  try {
+    const { messageId, serverMessageId } = await client.sendText({
+      toUserId: msg.from_user_id,
+      text: "hello",
+      contextToken: msg.context_token,
+    });
+    console.log({ messageId, serverMessageId });
+  } catch (error) {
+    console.error("回复失败", error);
+  }
 }
 ```
 
@@ -331,6 +353,17 @@ for (const msg of updates.msgs ?? []) {
 
 ## 发送媒体方法
 
+传入非空说明文字时，SDK 先发送文字，再发送媒体。返回的两个 ID 都对应最后一条媒体消息。
+
+```ts
+const { messageId, serverMessageId } = await client.sendImage({
+  toUserId,
+  filePath: "./photo.jpg",
+  contextToken,
+  text: "现场照片",
+});
+```
+
 ### `client.sendImage(options)` / `client.sendVideo(options)` / `client.sendFile(options)`
 
 **用途**
@@ -344,9 +377,9 @@ for (const msg of updates.msgs ?? []) {
 **签名**
 
 ```ts
-client.sendImage(options: SendMediaByPathOptions): Promise<{ messageId: string }>
-client.sendVideo(options: SendMediaByPathOptions): Promise<{ messageId: string }>
-client.sendFile(options: SendMediaByPathOptions): Promise<{ messageId: string }>
+client.sendImage(options: SendMediaByPathOptions): Promise<SendResult>
+client.sendVideo(options: SendMediaByPathOptions): Promise<SendResult>
+client.sendFile(options: SendMediaByPathOptions): Promise<SendResult>
 ```
 
 **参数**
@@ -360,9 +393,7 @@ client.sendFile(options: SendMediaByPathOptions): Promise<{ messageId: string }>
 
 **返回值**
 
-```ts
-{ messageId: string }
-```
+`SendResult`，包含客户端 ID `messageId` 和可选的服务端 ID `serverMessageId`。
 
 **关键字段来源**
 
@@ -401,7 +432,7 @@ for (const msg of updates.msgs ?? []) {
 **签名**
 
 ```ts
-client.sendMediaFromPath(options: SendMediaByPathOptions): Promise<{ messageId: string }>
+client.sendMediaFromPath(options: SendMediaByPathOptions): Promise<SendResult>
 ```
 
 **参数**
@@ -410,9 +441,7 @@ client.sendMediaFromPath(options: SendMediaByPathOptions): Promise<{ messageId: 
 
 **返回值**
 
-```ts
-{ messageId: string }
-```
+`SendResult`，包含客户端 ID `messageId` 和可选的服务端 ID `serverMessageId`。
 
 **关键字段来源**
 
@@ -452,10 +481,10 @@ await client.sendMediaFromPath({
 **签名**
 
 ```ts
-client.sendImageBuffer(options: SendMediaByBufferOptions): Promise<{ messageId: string }>
-client.sendVideoBuffer(options: SendMediaByBufferOptions): Promise<{ messageId: string }>
-client.sendFileBuffer(options: SendMediaByBufferOptions): Promise<{ messageId: string }>
-client.sendMediaFromBuffer(options: SendMediaByBufferOptions): Promise<{ messageId: string }>
+client.sendImageBuffer(options: SendMediaByBufferOptions): Promise<SendResult>
+client.sendVideoBuffer(options: SendMediaByBufferOptions): Promise<SendResult>
+client.sendFileBuffer(options: SendMediaByBufferOptions): Promise<SendResult>
+client.sendMediaFromBuffer(options: SendMediaByBufferOptions): Promise<SendResult>
 ```
 
 **参数**
@@ -471,9 +500,7 @@ client.sendMediaFromBuffer(options: SendMediaByBufferOptions): Promise<{ message
 
 **返回值**
 
-```ts
-{ messageId: string }
-```
+`SendResult`，包含客户端 ID `messageId` 和可选的服务端 ID `serverMessageId`。
 
 **关键字段来源**
 
@@ -517,7 +544,7 @@ await client.sendMediaFromBuffer({
 **签名**
 
 ```ts
-client.sendMediaFromUrl(options: SendMediaByUrlOptions): Promise<{ messageId: string }>
+client.sendMediaFromUrl(options: SendMediaByUrlOptions): Promise<SendResult>
 ```
 
 **参数**
@@ -531,9 +558,7 @@ client.sendMediaFromUrl(options: SendMediaByUrlOptions): Promise<{ messageId: st
 
 **返回值**
 
-```ts
-{ messageId: string }
-```
+`SendResult`，包含客户端 ID `messageId` 和可选的服务端 ID `serverMessageId`。
 
 **关键字段来源**
 

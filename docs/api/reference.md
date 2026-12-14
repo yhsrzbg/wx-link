@@ -67,15 +67,36 @@ const logger = createLogger({ level: "debug" });
 最常见的类型可以按使用场景来找：
 
 - 客户端和发送参数
-  `ClientOptions`、`SendTextOptions`、`SendMediaByPathOptions`、`SendMediaByBufferOptions`、`SendMediaByUrlOptions`
+  `ClientOptions`、`SendTextOptions`、`SendMediaByPathOptions`、`SendMediaByBufferOptions`、`SendMediaByUrlOptions`、`SendResult`
+- 底层消息发送
+  `SendMessageReq`、`SendMessageResp`
 - 登录相关
   `LoginCallbacks`、`LoginResult`、`QrLoginSession`、`PollQrLoginSessionResult`
 - 轮询和消息
-  `GetUpdatesReq`、`GetUpdatesResp`、`PollUpdatesResult`、`WeixinMessage`、`MessageItem`、`TextItem`、`ImageItem`、`VoiceItem`、`FileItem`、`VideoItem`
+  `GetUpdatesReq`、`GetUpdatesResp`、`PollUpdatesResult`、`WeixinMessage`、`MessageItem`、`RefMessage`、`PartialText`、`TextItem`、`ImageItem`、`VoiceItem`、`FileItem`、`VideoItem`
 - 上传和媒体
   `GetUploadUrlReq`、`GetUploadUrlResp`、`UploadedFileInfo`、`ResolvedInboundMedia`、`DownloadedInboundMedia`
 - 配置和 typing
   `GetConfigResp`、`SendTypingReq`
+
+从 0.3.0 起，`WeixinMessage.message_id` 的类型为 `string | undefined`。引用信息可从 `MessageItem.ref_msg` 读取。
+
+```ts
+interface RefMessage {
+  message_item?: MessageItem;
+  title?: string;
+  svr_id?: string;
+  partial_text?: PartialText;
+}
+
+interface PartialText {
+  start: string;
+  end: string;
+  startindex: number;
+  endindex: number;
+  quotemd5: string;
+}
+```
 
 如果你要按能力查参数，优先看这些页面：
 
