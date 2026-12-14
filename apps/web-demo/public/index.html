@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>wx-link Web Demo</title>
+    <style>
+      :root {
+        --bg: #eef3eb;
+        --panel: rgba(255, 255, 255, 0.84);
+        --border: rgba(32, 58, 39, 0.14);
+        --text: #183125;
+        --muted: #607264;
+        --accent: #1f8f4e;
+        --accent-soft: #ddf4e5;
+        --danger: #b03a48;
+        --shadow: 0 18px 50px rgba(32, 58, 39, 0.12);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at top left, rgba(54, 170, 99, 0.18), transparent 28%),
+          radial-gradient(circle at bottom right, rgba(124, 166, 60, 0.15), transparent 26%),
+          linear-gradient(145deg, #f5f9f0, #e9f0e8 46%, #eef6ef);
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      /* Custom Scrollbar */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(31, 143, 78, 0.2);
+        border-radius: 3px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: rgba(31, 143, 78, 0.4);
+      }
+
+      .shell {
+        display: grid;
+        grid-template-columns: 340px 1fr;
+        gap: 20px;
+        padding: 20px;
+        height: 100vh;
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(12px);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .sidebar {
+        padding: 22px;
+        gap: 18px;
+        overflow-y: auto;
+      }
+
+      .title {
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        margin: 0;
+      }
+
+      .subtitle {
+        color: var(--muted);
+        margin: 8px 0 0;
+        line-height: 1.5;
+      }
+
+      .status-card {
+        padding: 16px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid rgba(31, 143, 78, 0.08);
+        word-break: break-word;
+      }
+
+      .status-card .toolbar {
+        margin-top: 14px;
+        display: flex;
+        justify-content: flex-start;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 12px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 700;
+        background: #eef3ef;
+      }
+
+      .status-pill.waiting,
+      .status-pill.starting,
+      .status-pill.idle {
+        color: #7d5b18;
+        background: #fff2d8;
+      }
+
+      .status-pill.bound {
+        color: #165b34;
+        background: var(--accent-soft);
+      }
+
+      .status-pill.error {
+        color: white;
+        background: var(--danger);
+      }
+
+      .qr-box {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 300px;
+        border-radius: 20px;
+        margin-top: 14px;
+        background:
+          linear-gradient(180deg, rgba(255,255,255,0.85), rgba(239,247,240,0.92));
+        border: 1px dashed rgba(31, 143, 78, 0.18);
+      }
+
+      .qr-box img {
+        width: 280px;
+        height: 280px;
+        border-radius: 16px;
+        background: white;
+        padding: 12px;
+      }
+
+      .sidebar h3,
+      .chat h3 {
+        margin: 0 0 12px;
+        font-size: 14px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+      }
+
+      .peer-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .peer-btn {
+        width: 100%;
+        text-align: left;
+        border: 1px solid rgba(31, 143, 78, 0.08);
+        background: rgba(255,255,255,0.82);
+        color: inherit;
+        border-radius: 16px;
+        padding: 14px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      .peer-btn:hover {
+        background: rgba(255,255,255,0.95);
+        border-color: rgba(31, 143, 78, 0.2);
+      }
+
+      .peer-btn.active {
+        border-color: rgba(31, 143, 78, 0.32);
+        background: var(--accent-soft);
+      }
+
+      .peer-name {
+        font-weight: 700;
+        word-break: break-word;
+      }
+
+      .peer-meta {
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 6px;
+        word-break: break-all;
+      }
+
+      .chat {
+        display: flex;
+        flex-direction: column;
+        padding: 22px;
+        gap: 16px;
+      }
+
+      .hero {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-shrink: 0;
+      }
+
+      .hero h2 {
+        margin: 0;
+        font-size: 26px;
+      }
+
+      .hero p {
+        margin: 8px 0 0;
+        color: var(--muted);
+      }
+
+      .hint {
+        padding: 14px 16px;
+        border-radius: 18px;
+        background: rgba(31, 143, 78, 0.08);
+        color: #225f3d;
+      }
+
+      .messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 16px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        min-height: 0;
+      }
+
+      .message {
+        max-width: min(76%, 640px);
+        padding: 12px 16px;
+        border-radius: 18px;
+        line-height: 1.55;
+        white-space: pre-wrap;
+        word-break: break-word;
+        overflow-wrap: break-word;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+        width: fit-content;
+      }
+
+      .message-body {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        justify-content: center;
+      }
+
+      .message-body > div:first-child {
+        min-height: 24px;
+        display: flex;
+        align-items: center;
+      }
+
+      .message.wx {
+        align-self: flex-start;
+        background: white;
+        border: 1px solid rgba(17, 31, 23, 0.08);
+        border-bottom-left-radius: 4px;
+      }
+
+      .message.web {
+        align-self: flex-end;
+        background: linear-gradient(135deg, #2aa35b, #1b7f45);
+        color: white;
+        border-bottom-right-radius: 4px;
+        box-shadow: 0 4px 16px rgba(31, 143, 78, 0.15);
+      }
+
+      .message.system {
+        align-self: center;
+        background: rgba(255, 245, 223, 0.9);
+        border: 1px solid rgba(125, 91, 24, 0.15);
+        font-size: 13px;
+        color: #7d5b18;
+        padding: 8px 16px;
+        border-radius: 999px;
+        box-shadow: none;
+      }
+
+      .message small {
+        display: block;
+        margin-top: 4px;
+        opacity: 0.68;
+      }
+
+      .message-body {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .message-body > div:first-child {
+        min-height: 24px;
+        display: flex;
+        align-items: center;
+      }
+
+      .attachment-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .attachment-card {
+        display: block;
+        overflow: hidden;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(24, 49, 37, 0.1);
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .message.wx .attachment-card,
+      .message.system .attachment-card {
+        background: rgba(31, 143, 78, 0.06);
+      }
+
+      .attachment-card img,
+      .attachment-card video {
+        display: block;
+        max-width: 100%;
+        max-height: 240px;
+        object-fit: cover;
+        background: rgba(18, 26, 20, 0.08);
+      }
+
+      .attachment-caption {
+        padding: 10px 12px;
+        font-size: 13px;
+      }
+
+      .composer {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+
+      .composer input,
+      .composer textarea {
+        width: 100%;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 14px;
+        font: inherit;
+        background: rgba(255,255,255,0.88);
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      .composer input:focus,
+      .composer textarea:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+      }
+
+      .composer textarea {
+        min-height: 90px;
+        resize: vertical;
+      }
+
+      .composer-toolbar {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .spacer {
+        flex: 1;
+      }
+
+      .composer-file {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: rgba(255,255,255,0.88);
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      .composer-file:hover {
+        border-color: rgba(31, 143, 78, 0.32);
+        background: rgba(255,255,255,0.95);
+      }
+
+      .composer-file input[type="file"] {
+        display: none;
+      }
+
+      .preview-strip {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        border-radius: 16px;
+        background: rgba(31, 143, 78, 0.08);
+        color: #225f3d;
+      }
+
+      .preview-strip[hidden] {
+        display: none !important;
+      }
+
+      .preview-strip img {
+        width: 72px;
+        height: 72px;
+        object-fit: cover;
+        border-radius: 12px;
+      }
+
+      .composer button,
+      .toolbar button {
+        border: none;
+        border-radius: 12px;
+        padding: 10px 20px;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+        color: white;
+        background: linear-gradient(135deg, #2aa35b, #176f3c);
+        transition: all 0.2s ease;
+        box-shadow: 0 4px 12px rgba(31, 143, 78, 0.15);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+
+      .composer button:hover,
+      .toolbar button:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(31, 143, 78, 0.25);
+      }
+      
+      .composer button:active,
+      .toolbar button:active {
+        transform: translateY(1px);
+        box-shadow: 0 2px 8px rgba(31, 143, 78, 0.15);
+      }
+
+      .toolbar button {
+        background: linear-gradient(135deg, #415b4d, #2e4438);
+        box-shadow: 0 4px 12px rgba(46, 68, 56, 0.15);
+      }
+      
+      .toolbar button:hover {
+        box-shadow: 0 6px 16px rgba(46, 68, 56, 0.25);
+      }
+
+      .status-line {
+        min-height: 22px;
+        color: var(--muted);
+        flex-shrink: 0;
+      }
+
+      @media (max-width: 980px) {
+        body {
+          height: auto;
+          overflow: auto;
+        }
+        .shell {
+          grid-template-columns: 1fr;
+          height: auto;
+          min-height: 100vh;
+        }
+        .sidebar {
+          overflow-y: visible;
+        }
+        .chat {
+          overflow: visible;
+        }
+        .messages {
+          max-height: 60vh;
+        }
+        .composer-toolbar {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .composer-toolbar .spacer {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="panel sidebar">
+        <div>
+          <h1 class="title">wx-link Demo</h1>
+          <p class="subtitle">扫码绑定微信账号后，可以在这个网页里查看消息并回复。</p>
+        </div>
+
+        <section class="status-card">
+          <div id="status-pill" class="status-pill starting">启动中</div>
+          <p id="status-message" class="subtitle">服务正在准备二维码。</p>
+          <div class="qr-box" id="qr-box">
+            <span class="subtitle">二维码准备中...</span>
+          </div>
+          <p id="qr-text" class="subtitle" style="word-break: break-all;"></p>
+          <p id="bind-meta" class="subtitle"></p>
+          <div class="toolbar">
+            <button id="rebind-btn" type="button">新绑定</button>
+          </div>
+        </section>
+
+        <section>
+          <h3>已保存账号</h3>
+          <div id="account-list" class="peer-list"></div>
+        </section>
+
+        <section>
+          <h3>会话列表</h3>
+          <div id="peer-list" class="peer-list"></div>
+        </section>
+      </aside>
+
+      <main class="panel chat">
+        <div class="hero">
+          <div>
+            <h2 id="chat-title">等待绑定</h2>
+            <p id="chat-subtitle">绑定成功后，这里会显示会话。你也可以直接填写对方的微信 ID 发消息。</p>
+          </div>
+          <div class="hint">
+            如果页面没有出现会话，先从微信给 bot 发一条消息，页面会自动收到并记录 `contextToken`。
+          </div>
+        </div>
+
+        <div id="status-line" class="status-line"></div>
+        <section id="messages" class="messages"></section>
+
+        <form id="send-form" class="composer">
+          <input id="peer-id" name="peerId" placeholder="目标微信 ID，例如 xxx@im.wechat" />
+          <textarea id="text" name="text" placeholder="输入你要回复到微信的内容，或给图片加一句说明"></textarea>
+          <div class="composer-toolbar">
+            <label class="composer-file">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <span>选择图片</span>
+              <input id="image-file" name="image" type="file" accept="image/*" />
+            </label>
+            <div id="image-preview" class="preview-strip" hidden></div>
+            <div class="spacer"></div>
+            <button type="submit" class="send-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              发送
+            </button>
+          </div>
+        </form>
+      </main>
+    </div>
+
+    <script>
+      const state = {
+        selectedPeerId: "",
+        snapshot: null,
+      };
+
+      const els = {
+        statusPill: document.getElementById("status-pill"),
+        statusMessage: document.getElementById("status-message"),
+        bindMeta: document.getElementById("bind-meta"),
+        qrBox: document.getElementById("qr-box"),
+        qrText: document.getElementById("qr-text"),
+        peerList: document.getElementById("peer-list"),
+        accountList: document.getElementById("account-list"),
+        chatTitle: document.getElementById("chat-title"),
+        chatSubtitle: document.getElementById("chat-subtitle"),
+        statusLine: document.getElementById("status-line"),
+        messages: document.getElementById("messages"),
+        sendForm: document.getElementById("send-form"),
+        peerId: document.getElementById("peer-id"),
+        text: document.getElementById("text"),
+        imageFile: document.getElementById("image-file"),
+        imagePreview: document.getElementById("image-preview"),
+        rebindBtn: document.getElementById("rebind-btn"),
+      };
+
+      function render(snapshot) {
+        state.snapshot = snapshot;
+        const login = snapshot.login;
+
+        if (els.statusPill.className !== `status-pill ${login.phase}`) {
+          els.statusPill.className = `status-pill ${login.phase}`;
+        }
+        
+        const phaseText = ({
+          idle: "待选择",
+          starting: "启动中",
+          waiting: "等待扫码",
+          bound: "绑定成功",
+          error: "绑定失败",
+        })[login.phase] || login.phase;
+        
+        if (els.statusPill.textContent !== phaseText) {
+          els.statusPill.textContent = phaseText;
+        }
+
+        if (els.statusMessage.textContent !== (login.message || "")) {
+          els.statusMessage.textContent = login.message || "";
+        }
+
+        const bindBits = [];
+        if (login.accountId) {
+          bindBits.push(`账号：${login.accountId}${login.userId ? `，绑定用户：${login.userId}` : ""}`);
+        }
+        if (snapshot.serverPid) {
+          const startedAt = snapshot.serverStartedAt
+            ? new Date(snapshot.serverStartedAt).toLocaleString()
+            : "";
+          bindBits.push(`服务实例 PID：${snapshot.serverPid}${startedAt ? `，启动于：${startedAt}` : ""}`);
+        }
+        const bindMetaText = bindBits.join(" | ");
+        if (els.bindMeta.textContent !== bindMetaText) {
+          els.bindMeta.textContent = bindMetaText;
+        }
+
+        let qrHtml = "";
+        if (login.qrImageDataUrl && login.phase !== "bound") {
+          qrHtml = `<img alt="微信绑定二维码" src="${login.qrImageDataUrl}" />`;
+        } else if (login.phase === "bound") {
+          qrHtml = `<span class="subtitle">绑定成功，二维码已失效。</span>`;
+        } else if (login.phase === "idle") {
+          qrHtml = `<span class="subtitle">点击“新绑定”后，这里会显示二维码。</span>`;
+        } else {
+          qrHtml = `<span class="subtitle">二维码准备中...</span>`;
+        }
+        
+        if (els.qrBox.dataset.html !== qrHtml) {
+          els.qrBox.innerHTML = qrHtml;
+          els.qrBox.dataset.html = qrHtml;
+        }
+
+        const qrTextContent = login.qrText ? `二维码原始链接：${login.qrText}` : "";
+        if (els.qrText.textContent !== qrTextContent) {
+          els.qrText.textContent = qrTextContent;
+        }
+
+        if (!snapshot.activeAccountId) {
+          state.selectedPeerId = "";
+        }
+
+        if (!state.selectedPeerId && snapshot.chats.length > 0) {
+          state.selectedPeerId = snapshot.chats[0].peerId;
+        }
+
+        if (!state.selectedPeerId && login.userId) {
+          state.selectedPeerId = login.userId;
+        }
+
+        renderAccounts(snapshot.availableAccounts || []);
+        renderPeers(snapshot.chats);
+        renderChat(snapshot);
+      }
+
+      function renderAccounts(accounts) {
+        const accountsJson = JSON.stringify(accounts);
+        if (els.accountList.dataset.json === accountsJson) return;
+        els.accountList.dataset.json = accountsJson;
+
+        els.accountList.innerHTML = "";
+        if (!accounts.length) {
+          els.accountList.innerHTML = `<div class="peer-meta">还没有保存过绑定账号。</div>`;
+          return;
+        }
+
+        for (const account of accounts) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `peer-btn ${account.isActive ? "active" : ""}`;
+          btn.innerHTML = `
+            <div class="peer-name">${account.label || account.accountId}</div>
+            <div class="peer-meta">${account.accountId}${account.userId ? ` | ${account.userId}` : ""}</div>
+            <div class="peer-meta">${account.hasSavedChats ? "已保存会话上下文" : "暂未保存会话"}</div>
+          `;
+          btn.addEventListener("click", async () => {
+            els.statusLine.textContent = "正在恢复已保存账号...";
+            const res = await fetch("/api/use-account", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ accountId: account.accountId }),
+            });
+            const data = await res.json().catch(() => ({ ok: false, error: "服务返回异常" }));
+            if (!res.ok || !data.ok) {
+              els.statusLine.textContent = data.error || "恢复账号失败";
+              await refresh();
+              return;
+            }
+            state.selectedPeerId = "";
+            els.statusLine.textContent = "已恢复本地绑定账号";
+            await refresh();
+          });
+          els.accountList.appendChild(btn);
+        }
+      }
+
+      function renderPeers(chats) {
+        const peersState = chats.map(c => ({ id: c.peerId, label: c.label, active: c.peerId === state.selectedPeerId }));
+        const peersJson = JSON.stringify(peersState);
+        if (els.peerList.dataset.json === peersJson) return;
+        els.peerList.dataset.json = peersJson;
+
+        els.peerList.innerHTML = "";
+        if (!chats.length) {
+          els.peerList.innerHTML = `<div class="peer-meta">暂时还没有会话。</div>`;
+          return;
+        }
+
+        for (const chat of chats) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `peer-btn ${chat.peerId === state.selectedPeerId ? "active" : ""}`;
+          btn.innerHTML = `
+            <div class="peer-name">${chat.label || chat.peerId}</div>
+            <div class="peer-meta">${chat.peerId}</div>
+          `;
+          btn.addEventListener("click", () => {
+            state.selectedPeerId = chat.peerId;
+            els.peerId.value = chat.peerId;
+            render(state.snapshot);
+          });
+          els.peerList.appendChild(btn);
+        }
+      }
+
+      function renderChat(snapshot) {
+        const login = snapshot.login;
+        const peerId = state.selectedPeerId || login.userId || "";
+        const chat = snapshot.chats.find((item) => item.peerId === peerId);
+
+        if (els.peerId.value !== peerId && document.activeElement !== els.peerId) {
+          els.peerId.value = peerId;
+        }
+        
+        const titleText = chat?.label || peerId || (snapshot.activeAccountId ? "已恢复账号" : "选择一个已保存账号");
+        if (els.chatTitle.textContent !== titleText) {
+          els.chatTitle.textContent = titleText;
+        }
+        
+        const subtitleText = peerId
+          ? `当前会话对象：${peerId}`
+          : snapshot.activeAccountId
+            ? "当前账号已恢复。你可以继续查看历史会话，或直接填写微信 ID 发消息。"
+            : "你可以先选择一个已保存账号继续，或者点击“新绑定”开始扫码。";
+        if (els.chatSubtitle.textContent !== subtitleText) {
+          els.chatSubtitle.textContent = subtitleText;
+        }
+
+        const messagesJson = JSON.stringify(chat?.messages || []);
+        if (els.messages.dataset.json === messagesJson) return;
+        els.messages.dataset.json = messagesJson;
+
+        els.messages.innerHTML = "";
+        if (!chat || !chat.messages.length) {
+          els.messages.innerHTML = `<div class="message system">还没有消息。你可以先从微信发一条消息过来，或者直接在下方输入内容试试。</div>`;
+          return;
+        }
+
+        for (const message of chat.messages) {
+          const div = document.createElement("article");
+          div.className = `message ${message.role}`;
+          const meta = message.meta?.warning
+            ? `<small>${message.meta.warning}</small>`
+            : "";
+          div.innerHTML = `
+            <div class="message-body">
+              ${message.text ? `<div>${escapeHtml(message.text)}</div>` : ""}
+              ${renderAttachments(message.attachments || [])}
+              ${meta}
+            </div>
+          `;
+          els.messages.appendChild(div);
+        }
+        els.messages.scrollTop = els.messages.scrollHeight;
+      }
+
+      function renderAttachments(attachments) {
+        if (!attachments.length) {
+          return "";
+        }
+        return `
+          <div class="attachment-list">
+            ${attachments.map(renderAttachment).join("")}
+          </div>
+        `;
+      }
+
+      function renderAttachment(attachment) {
+        const url = escapeAttr(attachment.url || "");
+        const name = escapeHtml(attachment.name || "");
+        if (!url) {
+          return "";
+        }
+        if (attachment.type === "image") {
+          return `
+            <a class="attachment-card" href="${url}" target="_blank" rel="noreferrer">
+              <img src="${url}" alt="${name || "图片"}" loading="lazy" />
+              ${name ? `<div class="attachment-caption">${name}</div>` : ""}
+            </a>
+          `;
+        }
+        if (attachment.type === "video") {
+          const poster = attachment.posterUrl ? ` poster="${escapeAttr(attachment.posterUrl)}"` : "";
+          return `
+            <a class="attachment-card" href="${url}" target="_blank" rel="noreferrer">
+              <video src="${url}" controls preload="metadata"${poster}></video>
+              <div class="attachment-caption">${name || "视频"}</div>
+            </a>
+          `;
+        }
+        if (attachment.type === "audio") {
+          return `
+            <div class="attachment-card">
+              <audio src="${url}" controls preload="metadata"></audio>
+              <div class="attachment-caption">${name || "语音"}</div>
+            </div>
+          `;
+        }
+        return `
+          <a class="attachment-card" href="${url}" target="_blank" rel="noreferrer">
+            <div class="attachment-caption">${name || "附件"}</div>
+          </a>
+        `;
+      }
+
+      function escapeHtml(text) {
+        return String(text)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+      }
+
+      function escapeAttr(text) {
+        return escapeHtml(text).replaceAll("'", "&#39;");
+      }
+
+      function updateImagePreview() {
+        const file = els.imageFile.files?.[0];
+        if (!file) {
+          els.imagePreview.hidden = true;
+          els.imagePreview.innerHTML = "";
+          return;
+        }
+        const objectUrl = URL.createObjectURL(file);
+        els.imagePreview.hidden = false;
+        els.imagePreview.innerHTML = `
+          <img src="${objectUrl}" alt="待发送图片预览" />
+          <div>
+            <div>${escapeHtml(file.name)}</div>
+            <div>${Math.round(file.size / 1024)} KB</div>
+          </div>
+        `;
+      }
+
+      async function refresh() {
+        const res = await fetch("/api/state");
+        const data = await res.json();
+        render(data);
+      }
+
+      async function sendMessage(event) {
+        event.preventDefault();
+        const peerId = els.peerId.value.trim();
+        const text = els.text.value.trim();
+        const imageFile = els.imageFile.files?.[0];
+        if (!peerId) {
+          els.statusLine.textContent = "请先填写目标微信 ID。";
+          return;
+        }
+        if (!text && !imageFile) {
+          els.statusLine.textContent = "请先填写消息内容，或者选择一张图片。";
+          return;
+        }
+
+        els.statusLine.textContent = imageFile ? "图片上传中..." : "发送中...";
+        const request = imageFile
+          ? (() => {
+              const form = new FormData();
+              form.append("peerId", peerId);
+              form.append("text", text);
+              form.append("image", imageFile);
+              return fetch("/api/send-image", {
+                method: "POST",
+                body: form,
+              });
+            })()
+          : fetch("/api/send", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ peerId, text }),
+            });
+        const res = await request;
+        const data = await res.json().catch(() => ({ ok: false, error: "服务返回异常" }));
+        if (!res.ok || !data.ok) {
+          els.statusLine.textContent = data.error || "发送失败";
+          await refresh();
+          return;
+        }
+        els.text.value = "";
+        els.imageFile.value = "";
+        updateImagePreview();
+        els.statusLine.textContent = imageFile ? "图片发送成功" : "发送成功";
+        await refresh();
+      }
+
+      async function rebind() {
+        els.statusLine.textContent = "正在准备新的绑定二维码...";
+        await fetch("/api/rebind", { method: "POST" });
+        state.selectedPeerId = "";
+        await refresh();
+      }
+
+      els.sendForm.addEventListener("submit", sendMessage);
+      els.rebindBtn.addEventListener("click", rebind);
+      els.imageFile.addEventListener("change", updateImagePreview);
+
+      refresh();
+      setInterval(refresh, 1500);
+    </script>
+  </body>
+</html>
