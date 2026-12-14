@@ -1,18 +1,10 @@
 # 媒体 API
 
-这页只讲媒体相关 helper 和工具函数。
+直接发送附件可用 [WxLinkClient 的媒体发送方法](./messaging.md#发送媒体方法)。以下函数适用于单独上传文件、解析附件或解密下载内容。
 
 ## `downloadRemoteMedia(params)`
 
-**用途**
-
-把远程文件下载到内存。
-
-**什么时候该用**
-
-你要先取回远程文件内容，再继续上传或处理时使用。
-
-**签名**
+将远程文件下载到内存，供后续处理或上传。
 
 ```ts
 downloadRemoteMedia(params: {
@@ -38,23 +30,19 @@ downloadRemoteMedia(params: {
 }
 ```
 
-**关键字段来源**
+**字段说明**
 
 - `fileName` 是 SDK 根据响应头或 URL 推断出的临时文件名
 
-**最小示例**
+**示例**
 
 ```ts
 const remote = await downloadRemoteMedia({ url: "https://example.com/demo.jpg" });
 ```
 
-**相关 Guide**
+## 上传函数
 
-- [媒体流程](../guide/media-flow.md)
-
-## 上传 helper
-
-下面几个 low-level 上传示例会使用 `ctx` 和 `toUserId`。它们的典型来源如下：
+上传示例共用请求上下文 `ctx` 和收件人 ID `toUserId`。
 
 ```ts
 const ctx = createApiContext({
@@ -74,15 +62,7 @@ const toUserId = msg.from_user_id;
 
 ### `uploadImageToWeixin(params)` / `uploadVideoToWeixin(params)` / `uploadFileToWeixin(params)`
 
-**用途**
-
-按本地文件路径上传媒体。
-
-**什么时候该用**
-
-你要自己控制上传链路，而不是直接用 `WxLinkClient` 时使用。
-
-**签名**
+读取本地文件并上传，返回构造媒体消息所需的文件信息。
 
 ```ts
 uploadImageToWeixin(params): Promise<UploadedFileInfo>
@@ -112,12 +92,12 @@ interface UploadedFileInfo {
 }
 ```
 
-**关键字段来源**
+**字段说明**
 
 - `filekey` 和 `aeskey` 是上传前生成的临时字段
 - `downloadEncryptedQueryParam` 来自 CDN 上传成功响应
 
-**最小示例**
+**示例**
 
 ```ts
 const uploaded = await uploadImageToWeixin({
@@ -127,21 +107,9 @@ const uploaded = await uploadImageToWeixin({
 });
 ```
 
-**相关 Guide**
-
-- [媒体流程](../guide/media-flow.md)
-
 ### `uploadImageBufferToWeixin(params)` / `uploadVideoBufferToWeixin(params)` / `uploadFileBufferToWeixin(params)`
 
-**用途**
-
-按内存 `Buffer` 上传媒体。
-
-**什么时候该用**
-
-你已经拿到内存中的文件内容，并且要自己构造发消息链路时使用。
-
-**签名**
+上传内存中的 `Buffer`，返回构造媒体消息所需的文件信息。
 
 ```ts
 uploadImageBufferToWeixin(params): Promise<UploadedFileInfo>
@@ -162,11 +130,11 @@ uploadFileBufferToWeixin(params): Promise<UploadedFileInfo>
 
 与 `UploadedFileInfo` 相同。
 
-**关键字段来源**
+**字段说明**
 
 - 各返回字段来源与路径上传版本相同
 
-**最小示例**
+**示例**
 
 ```ts
 import { readFile } from "node:fs/promises";
@@ -180,21 +148,9 @@ const uploaded = await uploadImageBufferToWeixin({
 });
 ```
 
-**相关 Guide**
-
-- [媒体流程](../guide/media-flow.md)
-
 ### `uploadBufferToCdn(params)`
 
-**用途**
-
-把明文 `Buffer` 上传到 CDN。
-
-**什么时候该用**
-
-只有在你自己拆分上传流程时才需要直接调用。
-
-**签名**
+将明文 `Buffer` 加密后上传到 CDN。
 
 ```ts
 uploadBufferToCdn(params: {
@@ -226,11 +182,11 @@ uploadBufferToCdn(params: {
 { downloadParam: string }
 ```
 
-**关键字段来源**
+**字段说明**
 
 - `downloadParam` 来自 CDN 响应头 `x-encrypted-param`
 
-**最小示例**
+**示例**
 
 ```ts
 // 这些值来自上传前的文件计算和 getUploadUrl() 响应。
@@ -247,13 +203,9 @@ const uploaded = await uploadBufferToCdn({
 });
 ```
 
-**相关 Guide**
+## 接收媒体
 
-- [媒体流程](../guide/media-flow.md)
-
-## 入站媒体 helper
-
-入站 helper 的 `item` 来自 `client.poll()` 返回的消息内容：
+遍历 `client.poll()` 返回的每条消息，从 `item_list` 取出要处理的 `item`。
 
 ```ts
 // 空字符串表示首次轮询；实际应用应传入已保存的 cursor
@@ -268,15 +220,7 @@ for (const msg of updates.msgs ?? []) {
 
 ### `resolveInboundMedia(item, options?)`
 
-**用途**
-
-解析入站媒体，不下载。
-
-**什么时候该用**
-
-你只想拿到 URL、媒体类型、文件名等信息时使用。
-
-**签名**
+从消息项中提取下载地址、媒体类型和文件名，不发起下载请求。
 
 ```ts
 resolveInboundMedia(
@@ -298,13 +242,13 @@ resolveInboundMedia(
 ResolvedInboundMedia | null
 ```
 
-**关键字段来源**
+**字段说明**
 
 - 下载地址来自入站消息原始 URL、CDN URL 或 `encrypt_query_param`
-- `aesKeyBase64` 来自消息体里的媒体 key
+- `aesKeyBase64` 来自消息体里的媒体密钥
 - 图片、语音、文件和视频都可以通过该方法解析
 
-**最小示例**
+**示例**
 
 ```ts
 const updates = await client.poll("");
@@ -319,21 +263,9 @@ for (const msg of updates.msgs ?? []) {
 }
 ```
 
-**相关 Guide**
-
-- [媒体流程](../guide/media-flow.md)
-
 ### `downloadInboundMedia(item, options?)`
 
-**用途**
-
-下载并解密入站媒体。
-
-**什么时候该用**
-
-你需要真正拿到文件内容时使用。
-
-**签名**
+从消息项中解析媒体信息，下载并解密文件。
 
 ```ts
 downloadInboundMedia(
@@ -356,12 +288,12 @@ downloadInboundMedia(
 DownloadedInboundMedia | null
 ```
 
-**关键字段来源**
+**字段说明**
 
-- 解密所需的媒体 key 来自消息体
+- 解密所需的媒体密钥 来自消息体
 - 语音消息的 `voice_item.text` 是独立的可选转写字段，不由下载或解密过程生成
 
-**最小示例**
+**示例**
 
 ```ts
 const updates = await client.poll("");
@@ -376,21 +308,9 @@ for (const msg of updates.msgs ?? []) {
 }
 ```
 
-**相关 Guide**
-
-- [媒体流程](../guide/media-flow.md)
-
 ### `downloadResolvedInboundMedia(media, options?)`
 
-**用途**
-
-对已经解析出的媒体对象执行下载和解密。
-
-**什么时候该用**
-
-你已经先做过 `resolveInboundMedia()`，现在只想继续下载时使用。
-
-**签名**
+复用 `resolveInboundMedia()` 的结果，下载并解密文件。
 
 ```ts
 downloadResolvedInboundMedia(
@@ -412,11 +332,11 @@ downloadResolvedInboundMedia(
 DownloadedInboundMedia
 ```
 
-**关键字段来源**
+**字段说明**
 
 - `media` 通常来自 `resolveInboundMedia()`
 
-**最小示例**
+**示例**
 
 ```ts
 const updates = await client.poll("");
@@ -432,23 +352,11 @@ for (const msg of updates.msgs ?? []) {
 }
 ```
 
-**相关 Guide**
-
-- [媒体流程](../guide/media-flow.md)
-
 ## 媒体工具函数
 
 ### `buildCdnDownloadUrl(encryptedQueryParam, cdnBaseUrl?)`
 
-**用途**
-
-根据下载参数拼 CDN 下载 URL。
-
-**什么时候该用**
-
-你在做更底层的媒体处理逻辑时使用。
-
-**签名**
+根据加密查询参数和 CDN 地址生成下载 URL。
 
 ```ts
 buildCdnDownloadUrl(encryptedQueryParam: string, cdnBaseUrl?: string): string
@@ -465,11 +373,11 @@ buildCdnDownloadUrl(encryptedQueryParam: string, cdnBaseUrl?: string): string
 
 - `string`
 
-**关键字段来源**
+**字段说明**
 
 - `encryptedQueryParam` 典型来源是入站消息媒体字段里的 `encrypt_query_param`
 
-**最小示例**
+**示例**
 
 ```ts
 // msg 是 updates.msgs 中的一条消息
@@ -486,21 +394,9 @@ if (encryptedQueryParam) {
 }
 ```
 
-**相关 Guide**
-
-- [媒体流程](../guide/media-flow.md)
-
 ### `parseInboundAesKey(aesKeyBase64)`
 
-**用途**
-
-把媒体 key 解析成可用于解密的 `Buffer`。
-
-**什么时候该用**
-
-只有你要自己调用解密函数时使用。
-
-**签名**
+将消息中的媒体密钥转换为解密所需的 `Buffer`。
 
 ```ts
 parseInboundAesKey(aesKeyBase64: string): Buffer
@@ -510,17 +406,17 @@ parseInboundAesKey(aesKeyBase64: string): Buffer
 
 | 参数 | 类型 | 说明 |
 | --- | --- | --- |
-| `aesKeyBase64` | `string` | base64 形式的媒体 key |
+| `aesKeyBase64` | `string` | base64 形式的媒体密钥 |
 
 **返回值**
 
 - `Buffer`
 
-**关键字段来源**
+**字段说明**
 
 - `aesKeyBase64` 典型来源是入站媒体里的 `aes_key`
 
-**最小示例**
+**示例**
 
 ```ts
 // msg 是 updates.msgs 中的一条消息
@@ -539,15 +435,7 @@ if (aesKeyBase64) {
 
 ### `decryptInboundMedia(ciphertext, aesKeyBase64)`
 
-**用途**
-
-用媒体 key 解密下载到的密文。
-
-**什么时候该用**
-
-只有你在自己拼接下载与解密流程时使用。
-
-**签名**
+用媒体密钥解密已下载的密文。
 
 ```ts
 decryptInboundMedia(ciphertext: Buffer, aesKeyBase64: string): Buffer
@@ -558,18 +446,18 @@ decryptInboundMedia(ciphertext: Buffer, aesKeyBase64: string): Buffer
 | 参数 | 类型 | 说明 |
 | --- | --- | --- |
 | `ciphertext` | `Buffer` | 下载到的密文 |
-| `aesKeyBase64` | `string` | 媒体 key |
+| `aesKeyBase64` | `string` | 媒体密钥 |
 
 **返回值**
 
 - `Buffer`
 
-**关键字段来源**
+**字段说明**
 
 - `ciphertext` 来自 CDN 下载结果
 - `aesKeyBase64` 来自入站媒体字段
 
-**最小示例**
+**示例**
 
 ```ts
 // item 是 msg.item_list 中的一项
@@ -587,15 +475,7 @@ if (resolved?.aesKeyBase64) {
 
 ### `detectMediaContentType(buffer, fallbackType?)`
 
-**用途**
-
-根据文件头推断媒体 MIME 类型。
-
-**什么时候该用**
-
-你拿到 `Buffer` 后需要推断内容类型时使用。
-
-**签名**
+读取文件头，判断媒体的 MIME 类型。
 
 ```ts
 detectMediaContentType(buffer: Buffer, fallbackType?: string): string
@@ -612,7 +492,7 @@ detectMediaContentType(buffer: Buffer, fallbackType?: string): string
 
 - `string`
 
-**最小示例**
+**示例**
 
 ```ts
 // item 是 msg.item_list 中的一项
@@ -625,3 +505,7 @@ if (downloaded) {
   console.log(contentType);
 }
 ```
+
+## 相关指南
+
+- [收发媒体](../guide/media-flow.md)

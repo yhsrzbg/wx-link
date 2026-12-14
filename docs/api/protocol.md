@@ -1,18 +1,10 @@
 # 底层协议 API
 
-这页聚焦 low-level API。只有当你在做更底层的协议封装时，才建议直接使用这些方法。
+以下函数直接接收协议字段。常规收发可用 [WxLinkClient](./messaging.md)，需要自行构造消息体或管理上传参数时再调用这些函数。
 
 ## `createApiContext(options)`
 
-**用途**
-
-把 `ClientOptions` 规范化成内部 `ApiContext`。
-
-**什么时候该用**
-
-当你不使用 `WxLinkClient`，而是直接调用 low-level API 时使用。
-
-**签名**
+将 `ClientOptions` 转为 `ApiContext`，供多次协议请求复用。
 
 ```ts
 createApiContext(
@@ -38,11 +30,11 @@ createApiContext(
 ApiContext
 ```
 
-**关键字段来源**
+**字段说明**
 
 - `token` 和 `baseUrl` 的典型来源是登录结果或业务存储
 
-**最小示例**
+**示例**
 
 ```ts
 // savedAccount 是你的应用从数据库或状态文件中读取的账号记录
@@ -57,21 +49,9 @@ const ctx = createApiContext({
 });
 ```
 
-**相关 Guide**
-
-- [状态与关键字段](../guide/state-and-fields.md)
-
 ## `getUpdates(opts, params?)`
 
-**用途**
-
-调用 raw 轮询接口。
-
-**什么时候该用**
-
-只有你不使用 `WxLinkClient.poll()` 时才建议直接调用。
-
-**签名**
+用 `get_updates_buf` 指定轮询起点，获取一批消息和新的游标。
 
 ```ts
 getUpdates(
@@ -100,7 +80,7 @@ interface GetUpdatesResp {
 }
 ```
 
-**关键字段来源**
+**字段说明**
 
 - `get_updates_buf` 的典型来源是上一次轮询返回值
 
@@ -156,7 +136,7 @@ interface VoiceItem {
 
 `voice_item.text` 直接来自 `getupdates` 的 JSON 响应。`getUpdates()` 和 `client.poll()` 不会执行语音识别，只会解析并返回该字段。协议也不保证每条语音都包含 `text`。
 
-**最小示例**
+**示例**
 
 ```ts
 // 首次轮询传空字符串；后续传上一次响应里的 get_updates_buf
@@ -173,21 +153,9 @@ for (const msg of resp.msgs ?? []) {
 }
 ```
 
-**相关 Guide**
-
-- [轮询与回复](../guide/polling-and-reply.md)
-
 ## `sendMessage(opts, body)`
 
-**用途**
-
-发送 raw 消息请求。
-
-**什么时候该用**
-
-只有你要自己构造完整消息体时才建议直接调用。
-
-**签名**
+提交完整的消息请求体，包括收件人、客户端消息 ID 和消息内容。
 
 ```ts
 sendMessage(opts: ApiContext | ClientOptions, body: SendMessageReq): Promise<SendMessageResp>
@@ -226,12 +194,12 @@ interface SendMessageResp {
 
 即使 HTTP 状态为 200，非零 `ret` 或 `errcode` 也会触发异常，错误信息包含返回码和 `errmsg`。空白响应体、无效 JSON 或非对象响应同样会触发异常。
 
-**关键字段来源**
+**字段说明**
 
 - `to_user_id` 通常来自入站消息 `from_user_id`
 - `context_token` 通常来自入站消息 `context_token`
 
-**最小示例**
+**示例**
 
 ```ts
 const updates = await getUpdates(ctx, { get_updates_buf: "" });
@@ -255,21 +223,9 @@ const response = await sendMessage(ctx, {
 console.log(response.message_id);
 ```
 
-**相关 Guide**
-
-- [轮询与回复](../guide/polling-and-reply.md)
-
 ## `sendTyping(opts, body)`
 
-**用途**
-
-发送 raw typing 请求。
-
-**什么时候该用**
-
-只有你要自己处理 `typing_ticket` 时才建议直接调用。
-
-**签名**
+使用 `typing_ticket` 发送输入状态。
 
 ```ts
 sendTyping(
@@ -290,11 +246,11 @@ sendTyping(
 
 - `Promise<void>`
 
-**关键字段来源**
+**字段说明**
 
 - `typing_ticket` 应先通过 `getConfig()` 获取
 
-**最小示例**
+**示例**
 
 ```ts
 const updates = await getUpdates(ctx, { get_updates_buf: "" });
@@ -316,21 +272,9 @@ await sendTyping(ctx, {
 });
 ```
 
-**相关 Guide**
-
-- [状态与关键字段](../guide/state-and-fields.md)
-
 ## `getConfig(opts, ilinkUserId, contextToken?)`
 
-**用途**
-
-获取用户相关配置。
-
-**什么时候该用**
-
-你需要 `typing_ticket` 或其他配置时使用。
-
-**签名**
+查询指定用户的配置，包括发送输入状态所需的 `typing_ticket`。
 
 ```ts
 getConfig(
@@ -358,11 +302,11 @@ interface GetConfigResp {
 }
 ```
 
-**关键字段来源**
+**字段说明**
 
 - `typing_ticket` 由服务端返回
 
-**最小示例**
+**示例**
 
 ```ts
 const updates = await getUpdates(ctx, { get_updates_buf: "" });
@@ -378,21 +322,9 @@ if (inbound?.from_user_id) {
 }
 ```
 
-**相关 Guide**
-
-- [状态与关键字段](../guide/state-and-fields.md)
-
 ## `getUploadUrl(opts, params)`
 
-**用途**
-
-获取媒体上传地址和上传参数。
-
-**什么时候该用**
-
-你在自己实现上传链路时使用。
-
-**签名**
+向服务端申请 CDN 上传地址和参数。
 
 ```ts
 getUploadUrl(
@@ -427,11 +359,11 @@ interface GetUploadUrlResp {
 }
 ```
 
-**关键字段来源**
+**字段说明**
 
-- `filekey`、`rawsize`、`rawfilemd5`、`filesize`、`aeskey` 通常由上传 helper 计算或生成
+- `filekey`、`rawsize`、`rawfilemd5`、`filesize`、`aeskey` 通常由上传函数 计算或生成
 
-**最小示例**
+**示例**
 
 ```ts
 // 下列字段由你的上传准备逻辑计算；toUserId 通常来自入站消息 from_user_id。
@@ -453,6 +385,8 @@ const uploadInfo = await getUploadUrl(ctx, {
 });
 ```
 
-**相关 Guide**
+## 相关指南
 
-- [媒体流程](../guide/media-flow.md)
+- [状态与关键字段](../guide/state-and-fields.md)
+- [轮询与回复](../guide/polling-and-reply.md)
+- [收发媒体](../guide/media-flow.md)

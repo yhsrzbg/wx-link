@@ -1,20 +1,12 @@
 # 收发消息 API
 
-这页聚焦业务最常用的高层能力，也就是 `WxLinkClient`。
+`WxLinkClient` 用于轮询消息、发送文本和媒体，以及更新“正在输入”状态。
 
-> 提醒：如果这是和某个用户的第一轮对话，建议先让对方从微信发来一条消息。服务端拿到入站消息里的 `msg.context_token` 后，再调用 `sendText()`、`sendTyping()` 或其他回复接口会更稳妥。
+首次对话时，请用户先从微信发来一条消息。回复时把 `msg.context_token` 原样传给 `contextToken`。
 
 ## `new WxLinkClient(options)`
 
-**用途**
-
-创建高层客户端。
-
-**什么时候该用**
-
-当你已经拿到了账号凭证，准备轮询和发消息时使用。
-
-**签名**
+用登录返回的凭证创建客户端。
 
 ```ts
 new WxLinkClient(options: ClientOptions)
@@ -31,7 +23,7 @@ new WxLinkClient(options: ClientOptions)
 | `fetchImpl` | `typeof fetch` | 自定义 `fetch`，可选 |
 | `logger` | `LoggerLike` | 自定义日志对象，可选 |
 
-更多参数见 [参考索引](./reference.md) 的类型入口。
+相关类型见[参考索引](./reference.md)。
 
 > `botAgent` 形如 `"my-app/1.2.3 (prod)"`，会经 `sanitizeBotAgent` 清洗为合法格式；省略或非法时回退为 `"wx-link"`。
 
@@ -39,12 +31,12 @@ new WxLinkClient(options: ClientOptions)
 
 - `WxLinkClient`
 
-**关键字段来源**
+**字段说明**
 
-- `token` 最常见来源是扫码登录成功后的 `LoginResult.botToken`
-- `baseUrl` 最常见来源是扫码登录成功后的 `LoginResult.baseUrl`
+- `token` 取自登录结果 `LoginResult.botToken`
+- `baseUrl` 取自登录结果 `LoginResult.baseUrl`
 
-**最小示例**
+**示例**
 
 ```ts
 const login = await loginWithQR({
@@ -57,22 +49,9 @@ const client = new WxLinkClient({
 });
 ```
 
-**相关 Guide**
-
-- [快速接入](../guide/quickstart.md)
-- [状态与关键字段](../guide/state-and-fields.md)
-
 ## `WxLinkClient.fromAccount(record, options?)`
 
-**用途**
-
-用已经保存的账号凭证创建客户端。
-
-**什么时候该用**
-
-你的账号数据已经在数据库或状态文件里时优先使用。
-
-**签名**
+从已保存的账号记录恢复客户端，可另外指定超时、日志等选项。
 
 ```ts
 WxLinkClient.fromAccount(
@@ -94,11 +73,11 @@ WxLinkClient.fromAccount(
 
 - `WxLinkClient`
 
-**关键字段来源**
+**字段说明**
 
-- `record.token` 和 `record.baseUrl` 来自你的业务存储
+- `record.token` 和 `record.baseUrl` 来自已保存的账号记录
 
-**最小示例**
+**示例**
 
 ```ts
 // savedAccount 是你的应用从数据库或状态文件中读取的账号记录
@@ -115,21 +94,9 @@ const client = WxLinkClient.fromAccount({
 });
 ```
 
-**相关 Guide**
-
-- [状态与关键字段](../guide/state-and-fields.md)
-
 ## `client.poll(cursor?)`
 
-**用途**
-
-长轮询消息。
-
-**什么时候该用**
-
-接收消息时每轮都要调用。
-
-**签名**
+从指定游标开始长轮询，返回本批消息和下一轮的游标。
 
 ```ts
 client.poll(cursor?: string): Promise<PollUpdatesResult>
@@ -149,12 +116,12 @@ interface PollUpdatesResult extends GetUpdatesResp {
 }
 ```
 
-**关键字段来源**
+**字段说明**
 
 - `cursor` 来自上一次轮询返回的 `nextCursor`
-- `nextCursor` 需要由你的应用自己保存
+- `nextCursor` 由应用按账号保存
 
-**最小示例**
+**示例**
 
 ```ts
 // 首次运行传空字符串；恢复运行时改成上次保存的 nextCursor
@@ -166,10 +133,6 @@ for (const msg of updates.msgs ?? []) {
   console.log(msg.from_user_id, msg.item_list);
 }
 ```
-
-**相关 Guide**
-
-- [轮询与回复](../guide/polling-and-reply.md)
 
 ### 消息 ID 和引用（0.3.0+）
 
@@ -192,15 +155,7 @@ interface SendResult {
 
 ## `client.sendText(options)`
 
-**用途**
-
-发送文本消息。
-
-**什么时候该用**
-
-回复用户或主动发送文本时使用。
-
-**签名**
+向指定用户发送一条文本消息。回复已有会话时，传入原消息的 `context_token`。
 
 ```ts
 client.sendText(options: SendTextOptions): Promise<SendResult>
@@ -216,16 +171,14 @@ client.sendText(options: SendTextOptions): Promise<SendResult>
 
 **返回值**
 
-`SendResult`，包含客户端 ID `messageId` 和可选的服务端 ID `serverMessageId`。
+[`SendResult`](#发送结果-0-3-0)，包含客户端 ID 和可选的服务端 ID。
 
-**关键字段来源**
+**字段说明**
 
-- `toUserId` 最常见来源是入站消息 `msg.from_user_id`
-- `contextToken` 最常见来源是入站消息 `msg.context_token`
+- `toUserId` 取自收到的消息 `msg.from_user_id`
+- `contextToken` 取自收到的消息 `msg.context_token`
 
-如果是首次会话，建议把“先收到一条用户消息，再回复”作为默认流程，而不是依赖没有 `contextToken` 的主动开聊。
-
-**最小示例**
+**示例**
 
 ```ts
 // 空字符串表示首次轮询；实际应用应传入已保存的 cursor
@@ -247,21 +200,9 @@ for (const msg of updates.msgs ?? []) {
 }
 ```
 
-**相关 Guide**
-
-- [轮询与回复](../guide/polling-and-reply.md)
-
 ## `client.sendTextChunked(toUserId, text, contextToken?, maxLength?)`
 
-**用途**
-
-自动拆分长文本并逐条发送。
-
-**什么时候该用**
-
-一次性生成的文本可能超出单条长度时使用。
-
-**签名**
+按 `maxLength` 拆分长文本，依次发送各段。
 
 ```ts
 client.sendTextChunked(
@@ -285,11 +226,11 @@ client.sendTextChunked(
 
 - `Promise<number>`，表示发送了多少条消息
 
-**关键字段来源**
+**字段说明**
 
 - `toUserId` 和 `contextToken` 的典型来源与 `sendText()` 相同
 
-**最小示例**
+**示例**
 
 ```ts
 const longText = "这里放需要自动拆分的长文本";
@@ -301,21 +242,9 @@ for (const msg of updates.msgs ?? []) {
 }
 ```
 
-**相关 Guide**
-
-- [轮询与回复](../guide/polling-and-reply.md)
-
 ## `client.sendTyping(userId, contextToken?)`
 
-**用途**
-
-发送“正在输入”状态。
-
-**什么时候该用**
-
-在回复前需要给用户一个正在处理的反馈时使用。
-
-**签名**
+向用户显示“正在输入”，可在等待业务处理结果时调用。
 
 ```ts
 client.sendTyping(userId: string, contextToken?: string): Promise<void>
@@ -332,11 +261,11 @@ client.sendTyping(userId: string, contextToken?: string): Promise<void>
 
 - `Promise<void>`
 
-**关键字段来源**
+**字段说明**
 
 - 方法内部会自动先调用 `getConfig()` 获取 `typing_ticket`
 
-**最小示例**
+**示例**
 
 ```ts
 const updates = await client.poll("");
@@ -346,10 +275,6 @@ for (const msg of updates.msgs ?? []) {
   await client.sendTyping(msg.from_user_id, msg.context_token);
 }
 ```
-
-**相关 Guide**
-
-- [轮询与回复](../guide/polling-and-reply.md)
 
 ## 发送媒体方法
 
@@ -366,15 +291,7 @@ const { messageId, serverMessageId } = await client.sendImage({
 
 ### `client.sendImage(options)` / `client.sendVideo(options)` / `client.sendFile(options)`
 
-**用途**
-
-按本地文件路径上传并发送媒体。
-
-**什么时候该用**
-
-你的文件已经在本地磁盘上时使用。
-
-**签名**
+从本地路径读取文件，按指定的媒体类型上传并发送。
 
 ```ts
 client.sendImage(options: SendMediaByPathOptions): Promise<SendResult>
@@ -393,13 +310,13 @@ client.sendFile(options: SendMediaByPathOptions): Promise<SendResult>
 
 **返回值**
 
-`SendResult`，包含客户端 ID `messageId` 和可选的服务端 ID `serverMessageId`。
+[`SendResult`](#发送结果-0-3-0)，包含客户端 ID 和可选的服务端 ID。
 
-**关键字段来源**
+**字段说明**
 
 - `toUserId` 和 `contextToken` 的典型来源来自入站消息
 
-**最小示例**
+**示例**
 
 ```ts
 const updates = await client.poll("");
@@ -415,21 +332,9 @@ for (const msg of updates.msgs ?? []) {
 }
 ```
 
-**相关 Guide**
-
-- [媒体流程](../guide/media-flow.md)
-
 ### `client.sendMediaFromPath(options)`
 
-**用途**
-
-根据文件扩展名自动判断发送图片、视频还是文件。
-
-**什么时候该用**
-
-调用方不想手动区分文件类型时使用。
-
-**签名**
+根据文件扩展名选择图片、视频或文件发送接口。
 
 ```ts
 client.sendMediaFromPath(options: SendMediaByPathOptions): Promise<SendResult>
@@ -441,13 +346,13 @@ client.sendMediaFromPath(options: SendMediaByPathOptions): Promise<SendResult>
 
 **返回值**
 
-`SendResult`，包含客户端 ID `messageId` 和可选的服务端 ID `serverMessageId`。
+[`SendResult`](#发送结果-0-3-0)，包含客户端 ID 和可选的服务端 ID。
 
-**关键字段来源**
+**字段说明**
 
 - 类型判断来自文件名扩展名
 
-**最小示例**
+**示例**
 
 ```ts
 const updates = await client.poll("");
@@ -464,21 +369,9 @@ await client.sendMediaFromPath({
 });
 ```
 
-**相关 Guide**
-
-- [媒体流程](../guide/media-flow.md)
-
 ### `client.sendImageBuffer(options)` / `client.sendVideoBuffer(options)` / `client.sendFileBuffer(options)` / `client.sendMediaFromBuffer(options)`
 
-**用途**
-
-按内存 `Buffer` 上传并发送媒体。
-
-**什么时候该用**
-
-文件来自对象存储、HTTP 下载结果或程序内生成内容时使用。
-
-**签名**
+直接发送内存中的 `Buffer`，无需将下载或生成的内容写入临时文件。
 
 ```ts
 client.sendImageBuffer(options: SendMediaByBufferOptions): Promise<SendResult>
@@ -500,13 +393,13 @@ client.sendMediaFromBuffer(options: SendMediaByBufferOptions): Promise<SendResul
 
 **返回值**
 
-`SendResult`，包含客户端 ID `messageId` 和可选的服务端 ID `serverMessageId`。
+[`SendResult`](#发送结果-0-3-0)，包含客户端 ID 和可选的服务端 ID。
 
-**关键字段来源**
+**字段说明**
 
 - `sendMediaFromBuffer()` 会根据 `contentType` 或 `fileName` 推断媒体类型
 
-**最小示例**
+**示例**
 
 ```ts
 import { readFile } from "node:fs/promises";
@@ -527,21 +420,9 @@ await client.sendMediaFromBuffer({
 });
 ```
 
-**相关 Guide**
-
-- [媒体流程](../guide/media-flow.md)
-
 ### `client.sendMediaFromUrl(options)`
 
-**用途**
-
-先下载远程文件，再按类型发送。
-
-**什么时候该用**
-
-文件源头是 HTTP/HTTPS 地址时使用。
-
-**签名**
+从 HTTP 或 HTTPS 地址下载文件，再按文件类型发送。
 
 ```ts
 client.sendMediaFromUrl(options: SendMediaByUrlOptions): Promise<SendResult>
@@ -558,13 +439,13 @@ client.sendMediaFromUrl(options: SendMediaByUrlOptions): Promise<SendResult>
 
 **返回值**
 
-`SendResult`，包含客户端 ID `messageId` 和可选的服务端 ID `serverMessageId`。
+[`SendResult`](#发送结果-0-3-0)，包含客户端 ID 和可选的服务端 ID。
 
-**关键字段来源**
+**字段说明**
 
-- `url` 来自你的业务系统
+- `url` 由应用提供
 
-**最小示例**
+**示例**
 
 ```ts
 const updates = await client.poll("");
@@ -581,21 +462,9 @@ await client.sendMediaFromUrl({
 });
 ```
 
-**相关 Guide**
-
-- [媒体流程](../guide/media-flow.md)
-
 ## `client.getConfig(userId, contextToken?)`
 
-**用途**
-
-获取用户相关配置。
-
-**什么时候该用**
-
-当你需要自己处理 `typing_ticket` 或底层配置时使用。
-
-**签名**
+查询用户配置。需要自行发送输入状态时，可从结果中读取 `typing_ticket`。
 
 ```ts
 client.getConfig(userId: string, contextToken?: string): Promise<GetConfigResp>
@@ -618,11 +487,11 @@ interface GetConfigResp {
 }
 ```
 
-**关键字段来源**
+**字段说明**
 
 - `typing_ticket` 由服务端返回
 
-**最小示例**
+**示例**
 
 ```ts
 const updates = await client.poll("");
@@ -634,6 +503,9 @@ if (msg?.from_user_id) {
 }
 ```
 
-**相关 Guide**
+## 相关指南
 
+- [快速接入](../guide/quickstart.md)
 - [状态与关键字段](../guide/state-and-fields.md)
+- [轮询与回复](../guide/polling-and-reply.md)
+- [收发媒体](../guide/media-flow.md)

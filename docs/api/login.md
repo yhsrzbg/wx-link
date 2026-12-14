@@ -1,18 +1,10 @@
 # 登录 API
 
-这页只讲登录相关能力。
+只需展示二维码并等待登录结果时，用 `loginWithQR()`。要把二维码展示和状态查询分成两个请求，可用 `createQrLoginSession()` 和 `pollQrLoginSession()`。
 
 ## `loginWithQR(callbacks, options?)`
 
-**用途**
-
-自动完成二维码刷新和状态轮询，适合大多数接入场景。
-
-**什么时候该用**
-
-当你只需要“展示二维码并等待登录成功”时，优先用它。
-
-**签名**
+展示二维码后自动轮询。二维码过期时，SDK 会刷新并再次调用 `onQRCode`。
 
 ```ts
 loginWithQR(
@@ -51,10 +43,10 @@ interface LoginResult {
 }
 ```
 
-**关键字段来源**
+**字段说明**
 
 - `botToken`、`accountId`、`baseUrl`、`userId` 都来自登录成功结果
-- 这些字段要由你的应用自己保存
+- 应用需要保存这些登录字段
 
 **配对码登录（`0.2.0+`）**
 
@@ -73,7 +65,7 @@ const login = await loginWithQR({
 
 如果不提供 `onVerifyCode` 而服务端又要求配对码，登录会抛出错误。
 
-**最小示例**
+**示例**
 
 ```ts
 const login = await loginWithQR({
@@ -81,22 +73,9 @@ const login = await loginWithQR({
 });
 ```
 
-**相关 Guide**
-
-- [登录流程](../guide/login-flow.md)
-- [状态与关键字段](../guide/state-and-fields.md)
-
 ## `createQrLoginSession(options?)`
 
-**用途**
-
-创建显式登录 session。
-
-**什么时候该用**
-
-当你的服务端要自己控制二维码展示、状态轮询和刷新逻辑时使用。
-
-**签名**
+创建登录会话。用 `qrcodeUrl` 展示二维码，保留会话对象供后续轮询使用。
 
 ```ts
 createQrLoginSession(options?: CreateQrLoginSessionOptions): Promise<QrLoginSession>
@@ -127,33 +106,21 @@ interface QrLoginSession {
 }
 ```
 
-**关键字段来源**
+**字段说明**
 
 - `sessionKey` 由业务传入或由 SDK 自动生成
 - `qrcode` 和 `qrcodeUrl` 来自二维码获取接口
 
-**最小示例**
+**示例**
 
 ```ts
 const session = await createQrLoginSession();
 console.log(session.qrcodeUrl);
 ```
 
-**相关 Guide**
-
-- [登录流程](../guide/login-flow.md)
-
 ## `pollQrLoginSession(options)`
 
-**用途**
-
-轮询显式登录 session 的状态。
-
-**什么时候该用**
-
-你已经在用 `createQrLoginSession()` 管理登录会话时使用。
-
-**签名**
+查询一次扫码状态。下一次查询时传入本次返回的 `session`。
 
 ```ts
 pollQrLoginSession(options: PollQrLoginSessionOptions): Promise<PollQrLoginSessionResult>
@@ -193,13 +160,20 @@ interface PollQrLoginSessionResult {
 }
 ```
 
-**关键字段来源**
+**字段说明**
 
-- `session` 是更新后的登录 session
+- `session` 是更新后的登录会话
 - `botToken`、`accountId`、`baseUrl`、`userId` 只会在确认登录成功时出现
-- `0.2.0+` 新增协议状态：`need_verifycode` 表示服务端要求配对码（应展示提示并在下次轮询传入 `verifyCode`）；服务端返回 `verify_code_blocked` 时，`pollQrLoginSession()` 会自动刷新二维码并以可继续的 `expired` 结果返回；`binded_redirect` 表示该 bot 已绑定过此应用，此时 `done: true`、`connected: false`、`alreadyConnected: true`。显式状态机可以将它作为“无需重复连接”的结果处理；高层 `loginWithQR()` 当前会抛出对应错误
 
-**最小示例**
+**配对码与已绑定账号（0.2.0+）**
+
+| 服务端状态 | 处理方式 |
+| --- | --- |
+| `need_verifycode` | 提示用户输入微信上的配对码，下一轮通过 `verifyCode` 提交。 |
+| `verify_code_blocked` | 配对码错误次数过多。`pollQrLoginSession()` 自动刷新二维码，返回 `expired`。展示新二维码后继续轮询。 |
+| `binded_redirect` | 机器人已绑定此应用。`pollQrLoginSession()` 返回 `done: true`、`connected: false`、`alreadyConnected: true`，无需重复绑定。`loginWithQR()` 遇到此状态会抛出异常。 |
+
+**示例**
 
 ```ts
 let session = await createQrLoginSession();
@@ -207,21 +181,9 @@ const result = await pollQrLoginSession({ session });
 session = result.session;
 ```
 
-**相关 Guide**
-
-- [登录流程](../guide/login-flow.md)
-
 ## `fetchQrCode(botType, fetchImpl?, logger?, localTokenList?)`
 
-**用途**
-
-直接获取二维码原始响应。
-
-**什么时候该用**
-
-只有当你在实现自定义登录状态机时才需要直接调用。
-
-**签名**
+获取二维码接口的原始响应，供应用自行管理登录流程。
 
 ```ts
 fetchQrCode(
@@ -252,33 +214,21 @@ interface QRCodeResponse {
 }
 ```
 
-**关键字段来源**
+**字段说明**
 
 - `qrcode` 是二维码 ID
 - `qrcode_img_content` 是二维码展示地址
 
-**最小示例**
+**示例**
 
 ```ts
 const qr = await fetchQrCode("3");
 console.log(qr.qrcode_img_content);
 ```
 
-**相关 Guide**
-
-- [登录流程](../guide/login-flow.md)
-
 ## `pollQrStatus(qrcode, baseUrl, fetchImpl?, logger?, verifyCode?)`
 
-**用途**
-
-直接轮询二维码状态。
-
-**什么时候该用**
-
-只有当你在实现更底层的自定义登录流程时才需要。
-
-**签名**
+按二维码 ID 查询原始扫码状态。应用需要自行处理节点切换和二维码过期。
 
 ```ts
 pollQrStatus(
@@ -321,18 +271,19 @@ interface QRStatusResponse {
 }
 ```
 
-**关键字段来源**
+**字段说明**
 
 - `redirect_host` 只在服务端要求切换登录节点时出现
 - `bot_token` 等凭证字段只在登录成功时出现
 
-**最小示例**
+**示例**
 
 ```ts
 const session = await createQrLoginSession();
 const status = await pollQrStatus(session.qrcode, session.currentApiBaseUrl);
 ```
 
-**相关 Guide**
+## 相关指南
 
 - [登录流程](../guide/login-flow.md)
+- [状态与关键字段](../guide/state-and-fields.md)

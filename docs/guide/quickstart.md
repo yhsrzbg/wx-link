@@ -1,8 +1,8 @@
 # 快速接入
 
-这页只讲最短接入路径：扫码登录、保存凭证、创建客户端、轮询消息、回复用户。
+使用 Node.js 22 或更高版本。下面的示例用微信扫码登录，轮询一次消息，并向发送者回复 `hello`。
 
-## 0. 安装
+## 安装
 
 ```bash
 npm i wx-link
@@ -19,14 +19,7 @@ const login = await loginWithQR({
 });
 ```
 
-登录成功后，至少保存这些字段：
-
-- `login.botToken`
-- `login.baseUrl`
-- `login.accountId`
-- `login.userId`
-
-`wx-link` 不会帮你持久化这些字段，应该由你的应用自己保存。
+登录成功后，按账号保存 `login.botToken`、`login.baseUrl`、`login.accountId` 和 `login.userId`。下次启动时可以直接读取这些字段。
 
 ## 2. 创建客户端
 
@@ -39,7 +32,7 @@ const client = new WxLinkClient({
 });
 ```
 
-如果你是从数据库恢复账号，也可以这样创建：
+已有账号记录时，改用 `fromAccount()` 创建客户端。
 
 ```ts
 // saved 是你的应用从数据库或状态文件中读取的账号记录
@@ -64,11 +57,11 @@ const updates = await client.poll(cursor);
 cursor = updates.nextCursor;
 ```
 
-这里的 `cursor` 需要由你的应用自己保存。下次进程重启时，继续把上次保存的值传回去。
+每轮处理完消息后，保存 `updates.nextCursor`。下次轮询或服务重启时，把它作为 `cursor` 传给 `poll()`。
 
 ## 4. 回复消息
 
-> 提醒：第一次开始对话时，建议先让微信用户主动发来一条消息。服务端只有先收到入站消息，才能稳定拿到 `msg.context_token`，后续回复再把它透传回去。
+首次测试时，先从微信给机器人发一条消息。回复时用 `msg.from_user_id` 指定收件人，并将 `msg.context_token` 原样传给 `contextToken`。
 
 ```ts
 // msg 是本次 poll() 返回的 updates.msgs 中的一条消息
@@ -85,22 +78,9 @@ for (const msg of updates.msgs ?? []) {
 }
 ```
 
-最常见的回复链路是：
+## 持续收发消息
 
-- `toUserId` 取自入站消息 `msg.from_user_id`
-- `contextToken` 取自入站消息 `msg.context_token`
-
-如果这是你和某个用户的第一轮对话，不要假设服务端一开始就知道 `contextToken`。更稳妥的做法是：先让对方从微信发来一条消息，再开始机器人回复。
-
-## 5. 你需要自己保存的状态
-
-最常见的是这些：
-
-- 账号凭证：`botToken`、`baseUrl`、`accountId`、`userId`
-- 轮询状态：`cursor`
-- 业务会话：聊天记录、用户映射、上下文等
-
-更多解释见：
+将第 3、4 步放进循环即可持续接收和回复消息。示例只在内存中更新游标，聊天记录、用户映射和会话上下文由应用按需保存。
 
 - [状态与关键字段](./state-and-fields.md)
 - [轮询与回复](./polling-and-reply.md)

@@ -1,6 +1,6 @@
 # 参考索引
 
-这页只做轻量参考入口，不做全量类型字典。
+这里列出 `wx-link` 导出的常量、枚举、日志函数和常用类型。
 
 ## 常量与枚举
 
@@ -8,31 +8,21 @@
 | --- | --- |
 | `DEFAULT_BASE_URL` | 默认 API 地址 |
 | `DEFAULT_CDN_BASE_URL` | 默认媒体 CDN 地址 |
-| `DEFAULT_BOT_TYPE` | 默认 bot 类型 |
-| `DEFAULT_APP_ID` | 默认请求头 app id |
-| `DEFAULT_CHANNEL_VERSION` | 默认 channel version |
+| `DEFAULT_BOT_TYPE` | 默认机器人类型 |
+| `DEFAULT_APP_ID` | 请求头中的默认应用 ID |
+| `DEFAULT_CHANNEL_VERSION` | 默认渠道版本号 |
 | `DEFAULT_BOT_AGENT` | 默认 `bot_agent` 值（`0.2.0+`） |
 | `MessageType` | 消息主体类型枚举 |
 | `MessageItemType` | 消息内容项类型枚举 |
 | `MessageState` | 消息状态枚举 |
-| `TypingStatus` | typing 状态枚举 |
+| `TypingStatus` | 输入状态枚举 |
 | `UploadMediaType` | 上传媒体类型枚举 |
 | `sanitizeBotAgent` | 把 `botAgent` 清洗为合法 UA 风格字符串（`0.2.0+`） |
-| `buildClientVersion` | 把版本号字符串编码为整型 client version（`0.2.0+`） |
-
-这些常量主要在 low-level API 或自定义协议封装中使用。
+| `buildClientVersion` | 把版本号字符串编码为整数形式的客户端版本号（`0.2.0+`） |
 
 ## `createLogger(options?)`
 
-**用途**
-
-创建一个简单的控制台 logger。
-
-**什么时候该用**
-
-你想把统一日志对象传给 `WxLinkClient`、登录 helper 或 low-level API 时使用。
-
-**签名**
+创建控制台日志对象，可传给 `WxLinkClient`、登录函数和底层协议接口。
 
 ```ts
 createLogger(options?: { name?: string; level?: string }): LoggerLike
@@ -56,15 +46,13 @@ interface LoggerLike {
 }
 ```
 
-**最小示例**
+**示例**
 
 ```ts
 const logger = createLogger({ level: "debug" });
 ```
 
-## 常用类型入口
-
-最常见的类型可以按使用场景来找：
+## 常用类型
 
 - 客户端和发送参数
   `ClientOptions`、`SendTextOptions`、`SendMediaByPathOptions`、`SendMediaByBufferOptions`、`SendMediaByUrlOptions`、`SendResult`
@@ -76,7 +64,7 @@ const logger = createLogger({ level: "debug" });
   `GetUpdatesReq`、`GetUpdatesResp`、`PollUpdatesResult`、`WeixinMessage`、`MessageItem`、`RefMessage`、`PartialText`、`TextItem`、`ImageItem`、`VoiceItem`、`FileItem`、`VideoItem`
 - 上传和媒体
   `GetUploadUrlReq`、`GetUploadUrlResp`、`UploadedFileInfo`、`ResolvedInboundMedia`、`DownloadedInboundMedia`
-- 配置和 typing
+- 配置和输入状态
   `GetConfigResp`、`SendTypingReq`
 
 从 0.3.0 起，`WeixinMessage.message_id` 的类型为 `string | undefined`。引用信息可从 `MessageItem.ref_msg` 读取。
@@ -98,7 +86,7 @@ interface PartialText {
 }
 ```
 
-如果你要按能力查参数，优先看这些页面：
+## 接口参数
 
 - [登录 API](./login.md)
 - [收发消息 API](./messaging.md)

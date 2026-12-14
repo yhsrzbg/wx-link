@@ -1,11 +1,6 @@
 # 轮询与回复
 
-`wx-link` 的消息接入核心很简单：
-
-1. 用保存好的凭证创建 `WxLinkClient`
-2. 带着 `cursor` 轮询
-3. 从入站消息里取 `from_user_id` 和 `context_token`
-4. 构造回复
+每次 `poll()` 返回一批消息和下一轮的游标。下面的示例从已保存的账号记录开始，分别演示如何读取消息和回复用户。
 
 ## 创建客户端
 
@@ -23,8 +18,6 @@ const client = WxLinkClient.fromAccount({
 });
 ```
 
-这里的账号凭证应该来自你自己保存的状态，而不是 SDK 内部状态。
-
 ## 轮询消息
 
 ```ts
@@ -37,20 +30,15 @@ for (const msg of updates.msgs ?? []) {
 }
 ```
 
-轮询的关键点只有一个：每次都把 `nextCursor` 保存下来。本文后面出现的 `msg`，都是 `updates.msgs` 数组中的一条消息。
+处理完这一批消息后，按账号保存 `nextCursor`。示例中的 `msg` 指 `updates.msgs` 数组里的单条消息。
 
-## 入站消息里最重要的字段
+## 回复时用到的字段
 
-最常用的是：
-
-- `msg.from_user_id`
-  通常就是你回复时的 `toUserId`
-- `msg.context_token`
-  回复已有会话时建议原样透传
-- `msg.item_list`
-  文本、图片、语音、文件、视频等消息内容都在这里
-
-这里有一个很重要的前提：第一次开始对话时，通常也要先依赖这条入站消息把 `context_token` 带回来。也就是说，应该先让微信用户主动发来一条消息，再由服务端进入回复链路。
+| 消息字段 | 用法 |
+| --- | --- |
+| `msg.from_user_id` | 作为回复的 `toUserId` |
+| `msg.context_token` | 原样传给 `contextToken`，沿用当前会话 |
+| `msg.item_list` | 逐项读取文本、图片、语音、文件或视频 |
 
 ## 读取文本和语音转写
 
@@ -74,16 +62,7 @@ for (const msg of updates.msgs ?? []) {
 }
 ```
 
-`voice_item.text` 是 `getupdates` 服务端响应中携带的可选语音转写结果。`wx-link` 只负责解析响应，不会下载音频后自行执行 ASR，也不会生成或补写这个字段。
-
-语音音频和转写文本是两份独立数据：
-
-- `voice_item.media` 用于定位、下载和解密音频
-- `voice_item.text` 是服务端可能返回的转写文本
-- 音频能够下载不代表一定存在转写
-- 没有 `text` 时，如有需要，可以下载音频后接入自己的 ASR 服务
-
-协议没有承诺转写一定返回，也没有规定服务端何时生成转写。业务代码不要把 `voice_item.text` 当成必填字段。
+`voice_item.text` 是服务端提供的可选转写。即使音频可以下载，也可能没有转写。SDK 不执行语音识别，缺少文本时可用 `voice_item.media` 下载并解密音频，再交给自己的语音识别服务。
 
 ## 回复文本
 
@@ -101,7 +80,7 @@ for (const msg of updates.msgs ?? []) {
 }
 ```
 
-## 发送 typing
+## 显示“正在输入”
 
 ```ts
 const updates = await client.poll(cursor);
@@ -112,7 +91,7 @@ for (const msg of updates.msgs ?? []) {
 }
 ```
 
-高层 `client.sendTyping()` 会自动先拿 `typing_ticket`，通常不用你自己处理。
+`client.sendTyping()` 会先调用 `getConfig()` 获取 `typing_ticket`。
 
 ## 发送长文本
 
@@ -131,21 +110,12 @@ for (const msg of updates.msgs ?? []) {
 }
 ```
 
-适合一次生成的文本超出单条长度限制时使用。
+`sendTextChunked()` 按顺序发送各段，成功后返回发送段数。中途出错时，已发送的部分可能已经送达。
 
-## 主动发消息和回复消息的区别
+## 首次联系用户
 
-最稳妥的路径是“基于入站消息回复”：
-
-- `toUserId` 来自入站消息
-- `contextToken` 来自入站消息
-
-如果这是第一轮对话，更建议把这个前提写进你的产品逻辑：先让用户从微信发一条消息，服务端拿到 `contextToken` 后再开始聊天。
-
-主动发起新消息时，如果拿不到 `contextToken`，是否可行要看实际环境行为；不要把“无 `contextToken` 首次开聊”当成默认可靠路径。
-
-相关参考：
+首次对话通常还没有 `contextToken`。可先提示用户从微信发一条消息，再用收到的上下文回复。缺少上下文时，主动发送不保证成功。
 
 - [收发消息 API](../api/messaging.md)
 - [底层协议 API](../api/protocol.md)
-- [媒体流程](./media-flow.md)
+- [收发媒体](./media-flow.md)

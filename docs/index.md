@@ -3,31 +3,31 @@ layout: home
 
 hero:
   name: wx-link
-  text: 在微信里接入机器人、Agent 与自动化能力
-  tagline: 用一个 stateless core SDK，接管扫码登录、消息轮询、文本/媒体发送，以及入站媒体解析下载，把微信会话接到你自己的 webhook、Agent runtime 或 Claude 能力上。
+  text: 微信机器人开发工具包
+  tagline: 在 Node.js 中用 TypeScript 接收和回复微信消息。wx-link 处理扫码登录、长轮询和媒体传输，应用负责保存凭证、轮询进度和聊天记录。
   actions:
     - theme: brand
-      text: 立即安装
+      text: 快速接入
       link: /guide/quickstart
     - theme: alt
       text: 使用场景
       link: /#use-cases
     - theme: alt
-      text: 演示 Demo
+      text: Web 示例
       link: https://github.com/yhsrzbg/wx-link-web-demo
     - theme: alt
-      text: API Reference
+      text: API 参考
       link: /api/
 
 features:
-  - title: 封装一个微信 webhook
-    details: 用 poll 拉取微信 iLink 机器人消息，再转成你的 HTTP webhook、队列事件或业务命令，接进现有后端。
-  - title: 做一个能在微信里聊天的 Agent
-    details: 把入站消息接到你自己的 LLM 或 Agent runtime，生成结果后再通过 wx-link 发回微信。
-  - title: 挂接 Claude Code 或自动化工作流
-    details: 用它处理微信收发链路，再把消息路由到 Claude Code SDK、工具调用系统或内部自动化平台。
-  - title: 处理媒体消息而不是只发文本
-    details: 支持上传图片、视频、文件，也支持解析、下载、解密收到的微信媒体内容。
+  - title: 扫码登录
+    details: 登录时自动刷新过期的二维码。需要配对码时，通过回调接收用户输入。
+  - title: 接收消息
+    details: 一次轮询可以收到多条消息。保存返回的游标，服务重启后就能从上次的位置继续。
+  - title: 回复消息
+    details: 用收到的用户 ID 和会话上下文回复文本，也可以分段发送长消息。
+  - title: 收发媒体
+    details: 从本地文件、内存或网址发送图片、视频和文件。收到媒体后，可以先查看文件信息，再按需下载和解密。
 ---
 
 <div class="llm-context-hint">
@@ -37,9 +37,9 @@ features:
 
 <div class="landing-strip">
   <span>npm i wx-link</span>
-  <span>stateless core</span>
-  <span>login / poll / send / media</span>
-  <span>wechat bot bridge</span>
+  <span>Node.js 22+</span>
+  <span>TypeScript</span>
+  <span>ESM</span>
 </div>
 
 ## 安装
@@ -48,60 +48,57 @@ features:
 npm i wx-link
 ```
 
-如果你只想先把最小链路跑通，直接看：
+[快速接入](/guide/quickstart) 从扫码登录开始，演示如何回复第一条微信消息。要让程序持续接收消息，见[轮询与回复](/guide/polling-and-reply)。
 
-- [快速接入](/guide/quickstart)
-- [轮询与回复](/guide/polling-and-reply)
-
-## 这个 SDK 能做什么
+## 使用场景
 
 <div id="use-cases" class="use-case-grid">
   <article class="use-case-card">
-    <p class="case-tag">Webhook Bridge</p>
-    <h3>把微信消息接进你自己的服务</h3>
-    <p>你可以用 <code>wx-link</code> 轮询微信消息，再把它们转成 webhook、事件流或任务队列，接到你已有的客服系统、工单系统或内部机器人平台。</p>
+    <p class="case-tag">Webhook</p>
+    <h3>把消息转成工单</h3>
+    <p>服务端轮询微信消息，将用户 ID 和问题描述发到工单系统的 Webhook，再把工单号回复给用户。</p>
   </article>
   <article class="use-case-card">
-    <p class="case-tag">Agent Chat</p>
-    <h3>直接在微信里和 Agent 聊天</h3>
-    <p>把收到的文本、上下文和媒体交给你自己的 Agent runtime，生成结果后再回发到微信，就能把微信变成一个自然的 Agent 对话入口。</p>
+    <p class="case-tag">Agent</p>
+    <h3>按会话回复提问</h3>
+    <p>按账号和用户 ID 查找历史对话，把本次提问交给模型。收到答案后，用原消息的 <code>context_token</code> 回复。</p>
   </article>
   <article class="use-case-card">
-    <p class="case-tag">Claude Workflow</p>
-    <h3>把 Claude 能力接到微信会话里</h3>
-    <p>你可以把 <code>wx-link</code> 作为微信收发层，再把消息路由到 Claude Code SDK、工具调用链或自动化工作流，在微信里触发 Claude 帮你查资料、生成代码或执行任务。</p>
+    <p class="case-tag">Claude Code</p>
+    <h3>在微信里查询项目进度</h3>
+    <p>应用收到“今天合并了哪些改动？”后，调用 Claude Code 查询指定仓库，再将摘要发回微信。</p>
   </article>
   <article class="use-case-card">
-    <p class="case-tag">Media Pipeline</p>
-    <h3>不仅是聊天，还能处理图片和文件</h3>
-    <p>除了文本回复，你还可以上传图片、视频、文件，也可以解析并下载收到的微信媒体，为视觉问答、文件处理和多模态 Agent 留出入口。</p>
+    <p class="case-tag">媒体处理</p>
+    <h3>收取发票和附件</h3>
+    <p>从消息中读取文件名和类型，下载并解密需要归档的附件，再交给业务系统保存。</p>
   </article>
 </div>
 
-## 一条典型链路
+## 从登录到回复
 
 <div class="flow-steps">
   <div class="flow-step">
     <strong>1. 登录</strong>
-    <span>扫码拿到 <code>botToken</code> 和 <code>baseUrl</code></span>
+    <span>扫码后保存  <code>botToken</code> 和 <code>baseUrl</code></span>
   </div>
   <div class="flow-step">
     <strong>2. 轮询</strong>
     <span>用 <code>poll(cursor)</code> 持续接收微信消息</span>
   </div>
   <div class="flow-step">
-    <strong>3. 路由</strong>
-    <span>把消息交给 webhook、Agent 或 Claude 工作流</span>
+    <strong>3. 处理</strong>
+    <span>读取消息内容，调用业务服务</span>
   </div>
   <div class="flow-step">
     <strong>4. 回复</strong>
-    <span>用 <code>sendText</code> / 媒体接口把结果发回微信</span>
+    <span>用 <code>sendText</code> 或媒体接口把结果发回微信</span>
   </div>
 </div>
 
 ## 快速示例
 
-下面这个例子展示的是最小机器人链路：登录、轮询、回复。
+扫码登录后，给机器人发一条微信消息。每收到一条带有发送者 ID 的消息，机器人就会回复 `hello`。游标只保存在内存中，进程退出后会丢失。
 
 ```ts
 import { loginWithQR, WxLinkClient } from "wx-link";
@@ -135,12 +132,12 @@ while (true) {
 }
 ```
 
-## 下一步看哪里
+## 接入指南与 API
 
 <div class="doc-paths">
   <a class="doc-path-card" href="/guide/quickstart">
     <strong>快速接入</strong>
-    <span>先把登录、轮询和回复跑通</span>
+    <span>创建客户端并回复第一条消息</span>
   </a>
   <a class="doc-path-card" href="/guide/state-and-fields">
     <strong>状态与关键字段</strong>
@@ -148,21 +145,14 @@ while (true) {
   </a>
   <a class="doc-path-card" href="/guide/polling-and-reply">
     <strong>轮询与回复</strong>
-    <span>把消息接进 webhook、Agent 或自定义流程</span>
+    <span>读取文本、语音转写和会话信息</span>
   </a>
   <a class="doc-path-card" href="/api/">
-    <strong>API Reference</strong>
-    <span>按能力查接口、参数和返回值</span>
+    <strong>API 参考</strong>
+    <span>查阅方法签名、参数和返回值</span>
   </a>
 </div>
 
-## 适合谁用
+## 协议说明
 
-- 想把微信变成业务系统消息入口的后端开发者
-- 想在微信里接入自定义机器人、客服机器人或 AI 助手的团队
-- 想把 Agent、Claude Code SDK 或内部工具链接到微信里的自动化工程师
-- 需要处理入站图片、文件、视频，而不仅是发文本消息的多模态场景
-
-## 说明
-
-`wx-link` 依赖 iLink 私有 HTTP / CDN 协议，不是微信官方公开 SDK。它刻意保持 stateless：账号凭证、cursor、会话和聊天记录应由你的应用自己管理。
+`wx-link` 基于微信 iLink 的私有 HTTP 和 CDN 协议开发，属于第三方 SDK。

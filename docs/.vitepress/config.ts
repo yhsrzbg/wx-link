@@ -7,7 +7,7 @@ export default defineConfig({
   base,
   lang: "zh-CN",
   title: "wx-link",
-  description: "wx-link 的 VitePress 文档站，涵盖接入 Guide 与 API Reference。",
+  description: "微信 iLink 机器人开发指南，介绍扫码登录、消息轮询、文本回复和媒体收发。",
   head: [
     ["link", { rel: "alternate", type: "text/markdown", href: llmsTxtUrl, title: "wx-link LLM context" }],
     ["link", { rel: "llms-txt", href: llmsTxtUrl }],
@@ -17,27 +17,27 @@ export default defineConfig({
   themeConfig: {
     nav: [
       { text: "首页", link: "/" },
-      { text: "Guide", link: "/guide/" },
-      { text: "API Reference", link: "/api/" },
-      { text: "Changelog", link: "/changelog" },
+      { text: "接入指南", link: "/guide/" },
+      { text: "API 参考", link: "/api/" },
+      { text: "更新日志", link: "/changelog" },
     ],
     sidebar: {
       "/guide/": [
         {
-          text: "Guide",
+          text: "接入指南",
           items: [
             { text: "总览", link: "/guide/" },
             { text: "快速接入", link: "/guide/quickstart" },
             { text: "状态与关键字段", link: "/guide/state-and-fields" },
             { text: "登录流程", link: "/guide/login-flow" },
             { text: "轮询与回复", link: "/guide/polling-and-reply" },
-            { text: "媒体流程", link: "/guide/media-flow" },
+            { text: "收发媒体", link: "/guide/media-flow" },
           ],
         },
       ],
       "/api/": [
         {
-          text: "API Reference",
+          text: "API 参考",
           items: [
             { text: "首页", link: "/api/" },
             { text: "登录 API", link: "/api/login" },
@@ -50,7 +50,7 @@ export default defineConfig({
       ],
       "/changelog": [
         {
-          text: "Changelog",
+          text: "更新日志",
           items: [{ text: "版本变更", link: "/changelog" }],
         },
       ],
