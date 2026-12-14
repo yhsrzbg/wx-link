@@ -1,51 +1,21 @@
 {
-  "name": "wx-link",
-  "version": "0.3.0",
-  "description": "Stateless TypeScript core SDK for WeChat iLink bot login, polling, and messaging.",
-  "type": "module",
-  "files": [
-    "dist",
-    "README.md"
+  "name": "wx-link-monorepo",
+  "private": true,
+  "workspaces": [
+    "packages/wx-link",
+    "apps/docs",
+    "apps/web-demo"
   ],
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    }
-  },
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "build": "tsup src/index.ts --format esm --dts --clean --minify --splitting false --target node22 --platform node --out-dir dist && node ./scripts/obfuscate.mjs",
-    "prepublishOnly": "npm run build",
-    "test": "npm run build && node --test test/messages.test.mjs",
-    "smoke": "node -e \"import('./dist/index.js').then((m) => console.log(Object.keys(m).join(',')))\""
-  },
-  "keywords": [
-    "weixin",
-    "wechat",
-    "sdk",
-    "ilink"
-  ],
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/yhsrzbg/wx-link.git"
-  },
-  "homepage": "https://yhsrzbg.github.io/wx-link-doc/",
-  "bugs": {
-    "url": "https://github.com/yhsrzbg/wx-link/issues"
-  },
-  "publishConfig": {
-    "access": "public"
-  },
-  "license": "MIT",
-  "devDependencies": {
-    "@types/node": "^24.5.2",
-    "javascript-obfuscator": "^5.4.1",
-    "tsup": "^8.5.1",
-    "typescript": "^5.8.2"
+    "build": "npm run build -w wx-link",
+    "test": "npm test -w wx-link",
+    "smoke": "npm run smoke -w wx-link",
+    "demo": "npm run build && npm start -w apps/web-demo",
+    "docs:dev": "npm run docs:dev -w apps/docs",
+    "docs:build": "npm run docs:build -w apps/docs",
+    "docs:preview": "npm run docs:preview -w apps/docs"
   }
 }

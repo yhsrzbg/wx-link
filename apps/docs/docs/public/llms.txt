@@ -15,8 +15,8 @@ The SDK does not contain an LLM, Agent runtime, chatbot logic, workflow engine, 
 - Communication model: QR-code login followed by long polling
 - State model: stateless core; application state is owned by the caller
 - Package repository: https://github.com/yhsrzbg/wx-link
-- Documentation: https://yhsrzbg.github.io/wx-link-doc/
-- Demo application: https://github.com/yhsrzbg/wx-link-web-demo
+- Documentation: https://yhsrzbg.github.io/wx-link/
+- Demo application: https://github.com/yhsrzbg/wx-link/tree/main/apps/web-demo
 
 ## Important Interpretation Rules
 
@@ -91,18 +91,18 @@ The application should normally store:
 
 ## Documentation
 
-- [Quick Start](https://yhsrzbg.github.io/wx-link-doc/guide/quickstart): Complete minimal flow from QR login to polling and replying.
-- [State and Field Sources](https://yhsrzbg.github.io/wx-link-doc/guide/state-and-fields): Explains credentials, cursors, context tokens, and application-owned state.
-- [Login Flow](https://yhsrzbg.github.io/wx-link-doc/guide/login-flow): QR sessions, login states, pairing codes, redirects, and successful login results.
-- [Polling and Replying](https://yhsrzbg.github.io/wx-link-doc/guide/polling-and-reply): Explains `updates`, `msgs`, message items, text, voice transcription, and reply construction.
-- [Media Flow](https://yhsrzbg.github.io/wx-link-doc/guide/media-flow): Media upload, inbound media resolution, downloading, and decryption.
-- [Messaging API](https://yhsrzbg.github.io/wx-link-doc/api/messaging): `WxLinkClient`, polling, text, typing, and media sending methods.
-- [Media API](https://yhsrzbg.github.io/wx-link-doc/api/media): Low-level media upload, download, decryption, and content-type helpers.
-- [Protocol API](https://yhsrzbg.github.io/wx-link-doc/api/protocol): Raw iLink API wrappers and message structures.
-- [Reference Index](https://yhsrzbg.github.io/wx-link-doc/api/reference): Constants, enums, logger, and exported types.
-- [Changelog](https://yhsrzbg.github.io/wx-link-doc/changelog): Version history and compatibility notes.
+- [Quick Start](https://yhsrzbg.github.io/wx-link/guide/quickstart): Complete minimal flow from QR login to polling and replying.
+- [State and Field Sources](https://yhsrzbg.github.io/wx-link/guide/state-and-fields): Explains credentials, cursors, context tokens, and application-owned state.
+- [Login Flow](https://yhsrzbg.github.io/wx-link/guide/login-flow): QR sessions, login states, pairing codes, redirects, and successful login results.
+- [Polling and Replying](https://yhsrzbg.github.io/wx-link/guide/polling-and-reply): Explains `updates`, `msgs`, message items, text, voice transcription, and reply construction.
+- [Media Flow](https://yhsrzbg.github.io/wx-link/guide/media-flow): Media upload, inbound media resolution, downloading, and decryption.
+- [Messaging API](https://yhsrzbg.github.io/wx-link/api/messaging): `WxLinkClient`, polling, text, typing, and media sending methods.
+- [Media API](https://yhsrzbg.github.io/wx-link/api/media): Low-level media upload, download, decryption, and content-type helpers.
+- [Protocol API](https://yhsrzbg.github.io/wx-link/api/protocol): Raw iLink API wrappers and message structures.
+- [Reference Index](https://yhsrzbg.github.io/wx-link/api/reference): Constants, enums, logger, and exported types.
+- [Changelog](https://yhsrzbg.github.io/wx-link/changelog): Version history and compatibility notes.
 
 ## Optional
 
-- [wx-link-web-demo](https://github.com/yhsrzbg/wx-link-web-demo): A small web application demonstrating account binding, polling, message display, replies, and inbound media playback.
+- [wx-link-web-demo](https://github.com/yhsrzbg/wx-link/tree/main/apps/web-demo): A small web application demonstrating account binding, polling, message display, replies, and inbound media playback.
 - [npm package](https://www.npmjs.com/package/wx-link): Published package metadata and installation entry point.

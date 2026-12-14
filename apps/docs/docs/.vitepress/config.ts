@@ -1,6 +1,6 @@
 import { defineConfig } from "vitepress";
 
-const base = process.env.GITHUB_ACTIONS ? "/wx-link-doc/" : "/";
+const base = process.env.GITHUB_ACTIONS ? "/wx-link/" : "/";
 const llmsTxtUrl = `${base}llms.txt`;
 
 export default defineConfig({
@@ -56,7 +56,7 @@ export default defineConfig({
       ],
     },
     editLink: {
-      pattern: "https://github.com/yhsrzbg/wx-link-doc/edit/main/:path",
+      pattern: "https://github.com/yhsrzbg/wx-link/edit/main/apps/docs/docs/:path",
       text: "在代码仓库中查看此页",
     },
     footer: {

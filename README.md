@@ -1,73 +1,38 @@
 # wx-link
 
-`wx-link` 是一个基于 TypeScript 的 iLink stateless core SDK，聚焦扫码登录、消息轮询、文本/媒体发送，以及入站媒体解析、下载和解密。
+用 TypeScript 接入微信 iLink 机器人，支持扫码登录、长轮询、文本与媒体收发。账号凭证、轮询游标和聊天记录由应用保存。
 
-它只负责协议调用，不负责保存业务状态。`token`、`baseUrl`、`cursor`、会话和聊天记录都需要由你的应用自己保存。
+[在线文档](https://yhsrzbg.github.io/wx-link/) · [快速接入](https://yhsrzbg.github.io/wx-link/guide/quickstart) · [npm](https://www.npmjs.com/package/wx-link)
 
-通过微信的 ClawBot 实现微信自定义机器人的接入能力。
-
-## 0.3.0 升级说明
-
-- Node.js 22+ 下，轮询和发送响应中的 `message_id`、`msg_id`、`svr_id` 均按字符串读取。原来使用数字类型的 `message_id` 请改用字符串存储和比较，避免丢失精度。历史记录中已舍入的 ID 无法恢复。
-- `sendText` 和媒体发送方法仍用 `messageId` 返回客户端 ID，新增可选的 `serverMessageId`。带说明文字的媒体返回最后一条媒体消息的两个 ID。`sendTextChunked` 仍返回发送段数。
-- 底层 `sendMessage` 返回 `SendMessageResp`。非零 `ret` 或 `errcode`、空白响应和无效 JSON 都会抛错。分段或多条发送遇错会停止，之前成功的消息可能已经送达。
-- 引用消息 `ref_msg` 可包含 `svr_id` 和局部引用信息 `partial_text`。若没有 `message_item`，应用可按账号和会话从自己的消息记录中查找原文。
-
-## 安装
+## 在应用中安装
 
 ```bash
-npm i wx-link
+npm install wx-link
 ```
 
-## 文档
+## 仓库结构
 
-[在线文档](https://yhsrzbg.github.io/wx-link-doc/)
+- [packages/wx-link](./packages/wx-link) — SDK 源码、使用示例和测试。仅此目录发布至 npm。
+- [apps/docs](./apps/docs) — VitePress 文档。
+- [apps/web-demo](./apps/web-demo) — 本地扫码、收发消息的 Web 示例。
 
-## Quick Start
+## 本地开发
 
-```ts
-import { loginWithQR, WxLinkClient } from "wx-link";
+使用 Node.js 22 或更高版本，在仓库根目录执行以下命令。
 
-const login = await loginWithQR({
-  onQRCode: (url) => console.log("Scan QR:", url),
-  // 可选：服务端要求配对码时回调，返回用户在手机微信上看到的数字
-  onVerifyCode: async ({ retry }) => {
-    console.log(retry ? "配对码不匹配，请重新输入" : "请输入手机微信显示的数字");
-    return await readLineFromSomewhere();
-  },
-});
-
-const client = new WxLinkClient({
-  baseUrl: login.baseUrl,
-  token: login.botToken,
-  // 可选：UA 风格的上游应用标识，作为 base_info.bot_agent 随每个请求发送
-  botAgent: "my-app/1.2.3 (prod)",
-});
-
-let cursor = "";
-
-while (true) {
-  const updates = await client.poll(cursor);
-  cursor = updates.nextCursor;
-
-  for (const msg of updates.msgs ?? []) {
-    if (!msg.from_user_id) {
-      continue;
-    }
-
-    await client.sendText({
-      toUserId: msg.from_user_id,
-      text: "hello",
-      contextToken: msg.context_token,
-    });
-  }
-}
+```bash
+npm ci               # 安装全部工作区依赖
+npm run build        # 构建 SDK
+npm test             # 构建并运行 SDK 回归测试
+npm run demo         # 构建本地 SDK 并启动 Web 示例
+npm run docs:dev     # 启动文档站
+npm run docs:build   # 构建静态文档
 ```
 
-## 重要限制
+示例默认监听 http://127.0.0.1:3180 。账号和聊天数据保存在 `apps/web-demo/.state/`，请勿提交。修改 SDK 后重新运行 `npm run demo`。
 
-1. 这套能力依赖 iLink 私有 HTTP / CDN 协议，不是微信官方公开 SDK。
-2. `toUserId` 需要业务方自己掌握。
-3. `contextToken` 在“回复已有会话”时最稳妥；没有它时是否允许首次主动发消息，要以实际环境验证为准。
-4. 收到的图片或文件通常是 CDN 密文，浏览器不能直接显示，通常需要先走 SDK 下载并解密。
-5. token、cursor、会话和聊天记录需要由业务方自己管理，生产环境建议放到数据库、KMS 或密钥托管方案里。
+## 发布
+
+推送到 `main` 后自动部署文档。发布 SDK 时同步更新 SDK 版本、默认渠道版本、示例的依赖范围和根锁文件。手动运行 **Publish to npm** 或发布 GitHub Release 即可通过 OIDC 发布。
+
+wx-link 基于微信 iLink 私有协议开发，属于第三方 SDK。

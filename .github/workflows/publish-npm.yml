@@ -14,10 +14,10 @@ jobs:
       id-token: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -32,4 +32,4 @@ jobs:
         run: npm run smoke
 
       - name: Publish package
-        run: npm publish --ignore-scripts --access public --registry=https://registry.npmjs.org
+        run: npm publish --workspace=packages/wx-link --ignore-scripts --access public --registry=https://registry.npmjs.org

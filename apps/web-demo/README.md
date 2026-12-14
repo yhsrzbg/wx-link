@@ -1,6 +1,6 @@
 # wx-link Web Demo
 
-`wx-link-web-demo` 是一个基于 `wx-link` npm 包的本地 Web 示例项目。
+`wx-link-web-demo` 是一个基于 `wx-link` 的本地 Web 示例项目。
 
 它提供了一个简单的浏览器界面，用来：
 
@@ -17,7 +17,7 @@
 
 说明：
 
-- 这个 demo 依赖已经发布到 npm 的 [`wx-link`](https://www.npmjs.com/package/wx-link) 包
+- npm workspaces 将 `wx-link` 链接到仓库内的 `packages/wx-link`，启动时会先构建 SDK
 - 当前默认监听地址是 `http://127.0.0.1:3180`
 
 ## 重要说明
@@ -36,7 +36,7 @@
 
 ## 安装依赖
 
-在 `wx-link-web-demo` 目录下执行：
+以下命令均在仓库根目录执行。
 
 ```bash
 npm install
@@ -45,7 +45,7 @@ npm install
 ## 启动项目
 
 ```bash
-npm start
+npm run demo
 ```
 
 启动后，终端会显示访问地址，例如：
@@ -112,7 +112,7 @@ demo 会把账号信息和会话状态持久化到本地，下次启动会尝试
 
 ## 本地状态文件
 
-项目运行过程中会在 `wx-link-web-demo/.state/` 下写入运行状态：
+项目运行过程中会在 `apps/web-demo/.state/` 下写入运行状态：
 
 - `web-demo-state.json`：账号、会话和轮询游标
 - `uploads/`：通过页面上传过的图片
@@ -129,7 +129,7 @@ demo 会把账号信息和会话状态持久化到本地，下次启动会尝试
 例如：
 
 ```bash
-HOST=0.0.0.0 PORT=3180 npm start
+HOST=0.0.0.0 PORT=3180 npm run demo
 ```
 
 Windows PowerShell 示例：
@@ -137,7 +137,7 @@ Windows PowerShell 示例：
 ```powershell
 $env:HOST="0.0.0.0"
 $env:PORT="3180"
-npm start
+npm run demo
 ```
 
 如果你把 `HOST` 改成了 `0.0.0.0`，终端显示的访问地址也会变成对应值。实际访问时，通常可以使用：
@@ -170,7 +170,7 @@ demo 会把已保存账号和聊天状态写到 `.state/web-demo-state.json`，�
 ## 目录结构
 
 ```text
-wx-link-web-demo/
+apps/web-demo/
   public/
     index.html      # 前端页面
   src/
@@ -183,12 +183,12 @@ wx-link-web-demo/
 
 当前 demo 的后端是一个单文件 Express 服务，入口在：
 
-- [src/server.js](/E:/weixin/wx-link-web-demo/src/server.js)
+- [src/server.js](./src/server.js)
 
 前端页面是纯静态 HTML，位于：
 
-- [public/index.html](/E:/weixin/wx-link-web-demo/public/index.html)
+- [public/index.html](./public/index.html)
 
 依赖声明位于：
 
-- [package.json](/E:/weixin/wx-link-web-demo/package.json)
+- [package.json](./package.json)

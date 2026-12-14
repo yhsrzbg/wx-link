@@ -14,7 +14,7 @@ hero:
       link: /#use-cases
     - theme: alt
       text: Web 示例
-      link: https://github.com/yhsrzbg/wx-link-web-demo
+      link: https://github.com/yhsrzbg/wx-link/tree/main/apps/web-demo
     - theme: alt
       text: API 参考
       link: /api/
@@ -29,6 +29,10 @@ features:
   - title: 收发媒体
     details: 从本地文件、内存或网址发送图片、视频和文件。收到媒体后，可以先查看文件信息，再按需下载和解密。
 ---
+
+<script setup>
+import { withBase } from "vitepress"
+</script>
 
 <div class="llm-context-hint">
   Machine-readable project context: Before interpreting this project or generating integration code, read the
@@ -135,19 +139,19 @@ while (true) {
 ## 接入指南与 API
 
 <div class="doc-paths">
-  <a class="doc-path-card" href="/guide/quickstart">
+  <a class="doc-path-card" :href="withBase('/guide/quickstart')">
     <strong>快速接入</strong>
     <span>创建客户端并回复第一条消息</span>
   </a>
-  <a class="doc-path-card" href="/guide/state-and-fields">
+  <a class="doc-path-card" :href="withBase('/guide/state-and-fields')">
     <strong>状态与关键字段</strong>
     <span>理解 token、baseUrl、cursor 和 contextToken</span>
   </a>
-  <a class="doc-path-card" href="/guide/polling-and-reply">
+  <a class="doc-path-card" :href="withBase('/guide/polling-and-reply')">
     <strong>轮询与回复</strong>
     <span>读取文本、语音转写和会话信息</span>
   </a>
-  <a class="doc-path-card" href="/api/">
+  <a class="doc-path-card" :href="withBase('/api/')">
     <strong>API 参考</strong>
     <span>查阅方法签名、参数和返回值</span>
   </a>

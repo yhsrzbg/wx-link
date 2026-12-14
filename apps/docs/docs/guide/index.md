@@ -1,6 +1,6 @@
 # 接入指南
 
-第一次使用 `wx-link`，可以跟着[快速接入](./quickstart.md)写一个自动回复程序，也可以运行 [Web 示例](https://github.com/yhsrzbg/wx-link-web-demo)，在浏览器里扫码、收发消息。
+第一次使用 `wx-link`，可以跟着[快速接入](./quickstart.md)写一个自动回复程序，也可以运行 [Web 示例](https://github.com/yhsrzbg/wx-link/tree/main/apps/web-demo)，在浏览器里扫码、收发消息。
 
 ## 常见问题
 
@@ -14,14 +14,14 @@
 
 ## 让 LLM 使用 wx-link
 
-让编程助手生成接入代码时，可以附上 [llms.txt](https://yhsrzbg.github.io/wx-link-doc/llms.txt)。其中列出了 SDK 支持的操作、消息结构和需要应用保存的状态。助手无法访问网页时，直接粘贴文件内容。
+让编程助手生成接入代码时，可以附上 [llms.txt](https://yhsrzbg.github.io/wx-link/llms.txt)。其中列出了 SDK 支持的操作、消息结构和需要应用保存的状态。助手无法访问网页时，直接粘贴文件内容。
 
 下面的示例可以替换最后一行的任务描述。
 
 ```text
 Before answering or writing any integration code, read the wx-link machine-readable project documentation at:
 
-https://yhsrzbg.github.io/wx-link-doc/llms.txt
+https://yhsrzbg.github.io/wx-link/llms.txt
 
 Use wx-link as the WeChat iLink bot messaging transport for this task. Do not treat it as a WeCom SDK, a general-purpose WeChat client, an LLM or Agent framework, a webhook server, or an official public WeChat SDK.
 
